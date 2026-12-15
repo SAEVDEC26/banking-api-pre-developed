@@ -26,6 +26,6 @@ public class OpenAccountUseCase {
 
         Account saved = accounts.save(new Account(command.customerId(), command.type()));
         return new OpenAccountResult(saved.getId(), saved.getCustomerId(),
-            saved.getType(), saved.getBalance());
+            saved.getType(), saved.getBalance().amount());
     }
 }
