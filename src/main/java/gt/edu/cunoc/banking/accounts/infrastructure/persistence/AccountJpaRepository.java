@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 interface AccountJpaRepository extends JpaRepository<AccountJpaEntity, Long> {
 
-    List<AccountJpaEntity> findAllByCustomer_IdOrderByIdAsc(Long customerId);
+    List<AccountJpaEntity> findAllByCustomerIdOrderByIdAsc(Long customerId);
 }

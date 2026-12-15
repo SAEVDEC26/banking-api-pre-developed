@@ -66,8 +66,7 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 17. Las credenciales no se versionan: llegan por variables de entorno o por `.env` (ignorado por Git);
     `.env.example` documenta las variables con valores ficticios.
 18. Visibilidad mínima: una clase es pública solo si otro paquete la usa. Los Endpoints, las entidades
-    JPA, los repositorios de Spring Data y los adaptadores son *package-private* (excepción temporal:
-    `CustomerJpaEntity` y `CustomerJpaRepository`, que todavía usa la persistencia de `accounts`). Cada
+    JPA, los repositorios de Spring Data y los adaptadores son *package-private*. Cada
     límite tiene un `package-info.java` que dice qué contiene y quién puede depender de él.
 19. Sin condicionales anidados (`if/else` profundos): usar *guard clauses* con retornos o excepciones
     tempranas.

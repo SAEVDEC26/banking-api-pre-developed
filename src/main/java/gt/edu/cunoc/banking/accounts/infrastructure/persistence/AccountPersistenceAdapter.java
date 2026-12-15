@@ -6,8 +6,6 @@ import gt.edu.cunoc.banking.accounts.core.readmodel.AccountDetails;
 import gt.edu.cunoc.banking.accounts.core.port.out.IAccountQueryRepository;
 import gt.edu.cunoc.banking.accounts.core.port.out.IAccountRepository;
 import gt.edu.cunoc.banking.accounts.domain.Account;
-import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
-import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaRepository;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -17,18 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepository, IAccountLookup {
     private final AccountJpaRepository accounts;
-    private final CustomerJpaRepository customers;
 
-    AccountPersistenceAdapter(AccountJpaRepository accounts, CustomerJpaRepository customers) {
+    AccountPersistenceAdapter(AccountJpaRepository accounts) {
         this.accounts = accounts;
-        this.customers = customers;
     }
 
     @Override
     @Transactional
     public Account save(Account account) {
-        CustomerJpaEntity customer = customers.getReferenceById(account.getCustomerId());
-        AccountJpaEntity saved = accounts.save(AccountPersistenceMapper.toEntity(account, customer));
+        AccountJpaEntity saved = accounts.save(AccountPersistenceMapper.toEntity(account));
         return AccountPersistenceMapper.toDomain(saved);
     }
 
@@ -47,7 +42,7 @@ class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepo
     @Override
     @Transactional(readOnly = true)
     public List<AccountDetails> findAllByCustomerId(Long customerId) {
-        return accounts.findAllByCustomer_IdOrderByIdAsc(customerId).stream()
+        return accounts.findAllByCustomerIdOrderByIdAsc(customerId).stream()
             .map(AccountPersistenceMapper::toDetails)
             .toList();
     }
@@ -55,7 +50,7 @@ class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepo
     @Override
     @Transactional(readOnly = true)
     public List<AccountSummary> findSummariesByCustomerId(Long customerId) {
-        return accounts.findAllByCustomer_IdOrderByIdAsc(customerId).stream()
+        return accounts.findAllByCustomerIdOrderByIdAsc(customerId).stream()
             .map(e -> new AccountSummary(e.getId(), e.getType().name(), e.getBalance()))
             .toList();
     }

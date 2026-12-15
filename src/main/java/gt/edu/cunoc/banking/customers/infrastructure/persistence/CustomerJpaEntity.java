@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 @Table(name = "customers",
     uniqueConstraints = @UniqueConstraint(
         name = CustomerJpaEntity.EMAIL_UNIQUE_CONSTRAINT, columnNames = "email"))
-public class CustomerJpaEntity {
+class CustomerJpaEntity {
     static final String EMAIL_UNIQUE_CONSTRAINT = "uk_customers_email";
 
     @Id

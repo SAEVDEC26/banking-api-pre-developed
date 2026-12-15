@@ -1,17 +1,13 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
 import gt.edu.cunoc.banking.accounts.domain.AccountType;
-import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
@@ -22,9 +18,9 @@ class AccountJpaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "customer_id", nullable = false)
-    private CustomerJpaEntity customer;
+    // Referencia por identidad: la tabla customers es de otro módulo.
+    @Column(name = "customer_id", nullable = false)
+    private Long customerId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "account_type", nullable = false, length = 20)
@@ -35,15 +31,15 @@ class AccountJpaEntity {
 
     protected AccountJpaEntity() { }
 
-    public AccountJpaEntity(Long id, CustomerJpaEntity customer, AccountType type, BigDecimal balance) {
+    public AccountJpaEntity(Long id, Long customerId, AccountType type, BigDecimal balance) {
         this.id = id;
-        this.customer = customer;
+        this.customerId = customerId;
         this.type = type;
         this.balance = balance;
     }
 
     public Long getId() { return id; }
-    public CustomerJpaEntity getCustomer() { return customer; }
+    public Long getCustomerId() { return customerId; }
     public AccountType getType() { return type; }
     public BigDecimal getBalance() { return balance; }
 }

@@ -16,6 +16,7 @@ Sesión del 3 de diciembre de 2026
 | [0005](#adr-0005--unicidad-del-correo-mediante-restricción-de-base-de-datos) | Unicidad del correo con restricción de base de datos | Propuesto |
 | [0006](#adr-0006--manejo-de-errores-local-en-cada-controlador) | Manejo de errores local en cada controlador | Propuesto |
 | [0007](#adr-0007--prototipo-sin-autenticación-limitado-a-la-máquina-local) | Prototipo sin autenticación, solo en la máquina local | Propuesto |
+| [0008](#adr-0008--propiedad-de-datos-por-módulo) | Propiedad de datos por módulo: `accounts` referencia al titular por id | Propuesto |
 
 ---
 
@@ -144,6 +145,24 @@ Sesión del 3 de diciembre de 2026
 | Revisión | Antes de exponer la API en red o desplegarla, y en la sesión de Spring Security. |
 
 **Pregunta para el laboratorio:** ¿qué tendría que cambiar como mínimo antes de poder publicar esta API en un contenedor accesible desde internet?
+
+---
+
+## ADR-0008 — Propiedad de datos por módulo
+
+**Fecha:** 2026-12-15
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | `accounts` valida al titular con `ICustomerLookup`, pero `AccountJpaEntity` mantenía `@ManyToOne` hacia `CustomerJpaEntity`, `AccountPersistenceAdapter` usaba `CustomerJpaRepository` y la tabla `accounts` tenía la llave foránea `fk_accounts_customer` hacia `customers`. Un cambio en la persistencia de clientes rompía cuentas. |
+| Alternativas | Sobre los datos (combinables): (a) tablas con dueño en una sola base; (b) un esquema por módulo; (c) permisos de base de datos separados por módulo; (d) conservar o (e) eliminar la llave foránea entre módulos. |
+| Decisión | Código: `AccountJpaEntity` guarda `customerId` (`Long`) sin relación JPA; la existencia del titular se valida con `ICustomerLookup`; solo `customers` lee y escribe la tabla `customers`. Datos: una base con tablas con dueño (a) y se elimina la llave foránea `accounts → customers` (e) con `V4__quitar_fk_cuentas_clientes.sql`. |
+| Consecuencias positivas | Los módulos cambian su persistencia por separado; la dependencia entre módulos es visible en una interfaz (`customers.core.moduleapi`) y se puede verificar con una búsqueda de importaciones. |
+| Consecuencias negativas | La base ya no impide una cuenta con un titular inexistente: la garantía pasa a la aplicación. Se acepta porque la API no elimina clientes. |
+| Revisión | Si se agrega la baja de clientes, cambia el modelo de datos o se separan despliegues o bases. |
+
+**Pregunta para el laboratorio:** ¿qué alternativa elegirían si la API permitiera eliminar clientes?
 
 ---
 
