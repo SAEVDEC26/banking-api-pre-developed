@@ -17,6 +17,7 @@ Sesión del 3 de diciembre de 2026
 | [0006](#adr-0006--manejo-de-errores-local-en-cada-controlador) | Manejo de errores local en cada controlador | Propuesto |
 | [0007](#adr-0007--prototipo-sin-autenticación-limitado-a-la-máquina-local) | Prototipo sin autenticación, solo en la máquina local | Propuesto |
 | [0008](#adr-0008--propiedad-de-datos-por-módulo) | Propiedad de datos por módulo: `accounts` referencia al titular por id | Propuesto |
+| [0009](#adr-0009--comunicación-entre-módulos-por-api-pública-y-eventos-después-del-commit) | Comunicación entre módulos por API pública y eventos después del commit | Propuesto |
 
 ---
 
@@ -163,6 +164,24 @@ Sesión del 3 de diciembre de 2026
 | Revisión | Si se agrega la baja de clientes, cambia el modelo de datos o se separan despliegues o bases. |
 
 **Pregunta para el laboratorio:** ¿qué alternativa elegirían si la API permitiera eliminar clientes?
+
+---
+
+## ADR-0009 — Comunicación entre módulos por API pública y eventos después del commit
+
+**Fecha:** 2026-12-15
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Hay tres módulos (`customers`, `accounts`, `notifications`) en un solo despliegue. `accounts` necesita saber si existe un titular; `notifications` debe avisar del registro de clientes y de las transferencias. Un envío de correo puede fallar y no debe revertir la operación que lo originó. |
+| Alternativas | (a) Importar libremente clases de otros módulos. (b) Solo llamadas síncronas a una interfaz pública. (c) Interfaz pública para consultas y eventos en proceso, escuchados después del commit, para reaccionar a hechos. (d) Mensajería externa (broker) entre módulos. |
+| Decisión | (c). Lo que un módulo ofrece a otros vive en `<modulo>/core/moduleapi` (interfaces, `record`, eventos y excepciones públicas); ningún módulo importa otra cosa de otro. `customers` publica `CustomerRegistered` y `accounts` publica `TransferCompleted`; `notifications` los escucha con `@TransactionalEventListener` y `REQUIRES_NEW`, y registra cada aviso como `ENVIADA` o `FALLIDA`. |
+| Consecuencias positivas | Dependencias visibles y sin ciclos (`notifications → customers.api, accounts.api`; nadie depende de `notifications`); un fallo de correo no revierte un registro ni una transferencia; el límite se puede comprobar con una búsqueda de importaciones o una prueba de arquitectura. |
+| Consecuencias negativas | Los eventos en proceso se pierden si la aplicación se detiene entre el commit y el listener (no hay *outbox*); el aviso `PENDIENTE` casi no se observa porque el registro y el resultado se guardan en la misma transacción; la regla de importaciones no la impone el compilador. |
+| Revisión | Si se separan despliegues, se necesitan reintentos garantizados (*outbox*) o se agrega una prueba de arquitectura (ArchUnit o Spring Modulith). |
+
+**Pregunta para el laboratorio:** ¿qué tendría que cambiar si `notifications` se desplegara como un servicio aparte?
 
 ---
 
