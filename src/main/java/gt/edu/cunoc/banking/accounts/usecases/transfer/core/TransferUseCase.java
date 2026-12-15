@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.accounts.usecases.transfer.core;
 
+import gt.edu.cunoc.banking.accounts.core.moduleapi.TransferCompleted;
 import gt.edu.cunoc.banking.accounts.core.exception.AccountNotFoundException;
 import gt.edu.cunoc.banking.accounts.core.port.out.IAccountRepository;
 import gt.edu.cunoc.banking.accounts.core.port.out.IMovementRepository;
@@ -8,6 +9,7 @@ import gt.edu.cunoc.banking.accounts.domain.Money;
 import gt.edu.cunoc.banking.accounts.domain.Movement;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,10 +19,13 @@ public class TransferUseCase {
 
     private final IAccountRepository accounts;
     private final IMovementRepository movements;
+    private final ApplicationEventPublisher events;
 
-    public TransferUseCase(IAccountRepository accounts, IMovementRepository movements) {
+    public TransferUseCase(IAccountRepository accounts, IMovementRepository movements,
+            ApplicationEventPublisher events) {
         this.accounts = accounts;
         this.movements = movements;
+        this.events = events;
     }
 
     // Límite transaccional: si algo falla, no queda ningún cambio parcial.
@@ -39,6 +44,9 @@ public class TransferUseCase {
         Account credited = accounts.save(target);
         movements.save(Movement.debit(transferId, source.getId(), amount.amount(), now));
         movements.save(Movement.credit(transferId, target.getId(), amount.amount(), now));
+        // Se publica dentro de la transacción; los suscriptores lo reciben solo si se confirma.
+        events.publishEvent(new TransferCompleted(source.getId(), target.getId(),
+            source.getCustomerId(), amount.amount(), now));
         return new TransferResult(transferId, debited.getId(), debited.getBalance().amount(),
             credited.getId(), credited.getBalance().amount(), amount.amount(), now);
     }
