@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.customers.usecases.create.core;
 
-import gt.edu.cunoc.banking.customers.core.event.CustomerRegistered;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerRegistered;
 import gt.edu.cunoc.banking.customers.core.exception.DuplicateCustomerEmailException;
 import gt.edu.cunoc.banking.customers.core.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.core.CustomerInputNormalizer;

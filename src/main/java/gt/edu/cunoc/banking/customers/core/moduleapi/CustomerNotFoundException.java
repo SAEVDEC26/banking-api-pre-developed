@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.customers.core.exception;
+package gt.edu.cunoc.banking.customers.core.moduleapi;
 
 import gt.edu.cunoc.banking.shared.errors.NotFoundException;
 

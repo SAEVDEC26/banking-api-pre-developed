@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.customers.usecases.uploadphoto.core;
 
-import gt.edu.cunoc.banking.customers.core.exception.CustomerNotFoundException;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerNotFoundException;
 import gt.edu.cunoc.banking.customers.core.exception.InvalidCustomerPhotoException;
 import gt.edu.cunoc.banking.customers.core.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.usecases.uploadphoto.core.IPhotoStorage;

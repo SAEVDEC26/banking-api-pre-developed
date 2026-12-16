@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.customers.core.event;
 
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerRegistered;
 import gt.edu.cunoc.banking.customers.core.port.out.IEmailSender;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;

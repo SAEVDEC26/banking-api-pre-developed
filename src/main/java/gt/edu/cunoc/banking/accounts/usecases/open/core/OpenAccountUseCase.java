@@ -3,7 +3,7 @@ package gt.edu.cunoc.banking.accounts.usecases.open.core;
 import gt.edu.cunoc.banking.accounts.core.port.out.IAccountRepository;
 import gt.edu.cunoc.banking.accounts.domain.Account;
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
-import gt.edu.cunoc.banking.customers.core.exception.CustomerNotFoundException;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
