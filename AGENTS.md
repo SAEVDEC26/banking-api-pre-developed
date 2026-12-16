@@ -10,6 +10,7 @@ Combinar Vertical Slice Architecture, puertos y adaptadores (hexagonal), la regl
 Clean Architecture y REPR, con decisiones pragmáticas. Segunda etapa: validación completa de la
 entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato OpenAPI al día. Tercera
 etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consultas parametrizadas.
+Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y notificaciones después del commit.
 
 ## Reglas
 1. Un slice por caso de uso: `<modulo>/usecases/<caso>/http` (un solo archivo, `<Caso>Endpoint`, con el
@@ -17,7 +18,8 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
    `<modulo>/usecases/<caso>/core` (Command o Query, UseCase, Result y los puertos de salida que solo usa
    ese caso de uso).
 2. Lo compartido de un módulo vive en `<modulo>/domain`, `<modulo>/core` (puertos de salida que usan varios
-   casos de uso en `port/out`; contrato para otros módulos en `moduleapi`; eventos en `event`; excepciones en
+   casos de uso en `port/out`; contrato para otros módulos en `moduleapi`, incluidos los eventos y las
+   excepciones que otros módulos usan; suscriptores y eventos internos en `event`; excepciones internas en
    `exception`; modelos de lectura en `readmodel`) y
    `<modulo>/infrastructure` (`persistence`, `notification`, `storage`: un subpaquete por responsabilidad).
 3. El dominio (`domain`) es Java puro: sin Spring, sin Jakarta Persistence, sin Jakarta Validation.
@@ -27,7 +29,8 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
    no tiene anotaciones y se registra con `@Bean` en `configuration/BankingConfiguration`.
 6. El dominio está separado de la entidad JPA: `<Entidad>JpaEntity` y su mapper viven en
    `infrastructure/persistence`; el adaptador implementa los puertos de salida.
-7. Un slice no llama a otro slice. Entre módulos, `accounts` solo puede usar `ICustomerLookup` de `customers`.
+7. Un slice no llama a otro slice. Entre módulos solo se importa `<otro-modulo>.core.moduleapi`
+   (`accounts` → `customers`; `notifications` → `customers` y `accounts`); nadie depende de `notifications`.
    El contrato que un módulo publica para otros módulos vive en `<modulo>/core/moduleapi`; `port/out`
    es solo para lo que el módulo necesita de afuera (base de datos, correo, almacenamiento).
    Una consulta que une datos de varios módulos es una composición en `composition/<consulta>`
@@ -42,8 +45,9 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
    manejador traduce tipo → código. Los Endpoints no tienen `@ExceptionHandler` locales.
 10. Se conservan rutas, códigos HTTP y JSON de éxito, salvo en el paso que pida cambiarlos. El formato de los errores, `docs/openapi.yaml` y
     las aserciones de las pruebas de integración cambian solo en el paso que lo pida.
-11. Sin DDD táctico (value objects, agregados, factories), sin Mediator, sin módulos Maven, sin
-    requisitos funcionales nuevos y sin dependencias nuevas salvo las que el paso pida.
+11. DDD táctico solo donde el paso lo pida (hoy: el *value object* `Money` y el agregado `Account`: las
+    invariantes viven en la raíz, que expone operaciones y no *setters*). Sin Mediator, sin módulos Maven,
+    sin requisitos funcionales nuevos y sin dependencias nuevas salvo las que el paso pida.
 12. Los contratos que son interfaces llevan el prefijo `I` (`ICustomerRepository`, `IEmailSender`,
     `ICustomerLookup`). Los repositorios de Spring Data (`<Entidad>JpaRepository`) no lo llevan: son
     detalle del adaptador.
@@ -67,6 +71,11 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
     límite tiene un `package-info.java` que dice qué contiene y quién puede depender de él.
 19. Sin condicionales anidados (`if/else` profundos): usar *guard clauses* con retornos o excepciones
     tempranas.
+20. Cada módulo es dueño de sus tablas: la persistencia de un módulo no usa entidades JPA ni repositorios
+    de otro módulo; otro agregado se referencia por su id (`Long customerId`), no con `@ManyToOne`.
+21. Un módulo reacciona a lo que pasa en otro con eventos publicados en su `core/moduleapi` y escuchados con
+    `@TransactionalEventListener` (después del commit); si el suscriptor escribe en la base, usa
+    `@Transactional(propagation = REQUIRES_NEW)`. Un fallo del suscriptor no revierte la operación original.
 
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
