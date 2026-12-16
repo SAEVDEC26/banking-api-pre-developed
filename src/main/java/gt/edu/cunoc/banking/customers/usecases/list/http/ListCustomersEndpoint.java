@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class ListCustomersEndpoint {
+class ListCustomersEndpoint {
     private final ListCustomersUseCase useCase;
 
-    public ListCustomersEndpoint(ListCustomersUseCase useCase) {
+    ListCustomersEndpoint(ListCustomersUseCase useCase) {
         this.useCase = useCase;
     }
 

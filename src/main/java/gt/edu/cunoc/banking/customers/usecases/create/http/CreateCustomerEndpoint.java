@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 // REPR: un Endpoint por operación; solo traduce HTTP y delega en el caso de uso.
 @RestController
-public class CreateCustomerEndpoint {
+class CreateCustomerEndpoint {
     private final CreateCustomerUseCase useCase;
 
-    public CreateCustomerEndpoint(CreateCustomerUseCase useCase) {
+    CreateCustomerEndpoint(CreateCustomerUseCase useCase) {
         this.useCase = useCase;
     }
 

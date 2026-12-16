@@ -9,10 +9,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class GetCustomerEndpoint {
+class GetCustomerEndpoint {
     private final GetCustomerUseCase useCase;
 
-    public GetCustomerEndpoint(GetCustomerUseCase useCase) {
+    GetCustomerEndpoint(GetCustomerUseCase useCase) {
         this.useCase = useCase;
     }
 

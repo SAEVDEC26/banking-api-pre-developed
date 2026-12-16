@@ -11,10 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-public class UploadCustomerPhotoEndpoint {
+class UploadCustomerPhotoEndpoint {
     private final UploadCustomerPhotoUseCase useCase;
 
-    public UploadCustomerPhotoEndpoint(UploadCustomerPhotoUseCase useCase) {
+    UploadCustomerPhotoEndpoint(UploadCustomerPhotoUseCase useCase) {
         this.useCase = useCase;
     }
 

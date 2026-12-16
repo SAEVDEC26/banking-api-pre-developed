@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 // 201 sin cabecera Location: no existe una ruta de detalle de cuenta.
 @RestController
-public class OpenAccountEndpoint {
+class OpenAccountEndpoint {
     private final OpenAccountUseCase useCase;
 
-    public OpenAccountEndpoint(OpenAccountUseCase useCase) {
+    OpenAccountEndpoint(OpenAccountUseCase useCase) {
         this.useCase = useCase;
     }
 

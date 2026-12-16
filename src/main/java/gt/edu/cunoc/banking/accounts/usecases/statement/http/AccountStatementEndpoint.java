@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class AccountStatementEndpoint {
+class AccountStatementEndpoint {
 
     private final AccountStatementUseCase useCase;
 
-    public AccountStatementEndpoint(AccountStatementUseCase useCase) {
+    AccountStatementEndpoint(AccountStatementUseCase useCase) {
         this.useCase = useCase;
     }
 

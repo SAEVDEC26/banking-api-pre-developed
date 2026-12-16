@@ -16,11 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 // REPR en un solo archivo: el Request, el Response y el WebMapper son tipos internos del Endpoint.
 @RestController
-public class EditCustomerEndpoint {
+class EditCustomerEndpoint {
 
     private final EditCustomerUseCase useCase;
 
-    public EditCustomerEndpoint(EditCustomerUseCase useCase) {
+    EditCustomerEndpoint(EditCustomerUseCase useCase) {
         this.useCase = useCase;
     }
 

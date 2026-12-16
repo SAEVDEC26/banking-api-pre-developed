@@ -12,11 +12,13 @@ entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato
 etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consultas parametrizadas.
 
 ## Reglas
-1. Un slice por caso de uso: `<modulo>/features/<caso>/web` (un solo archivo, `<Caso>Endpoint`, con el
+1. Un slice por caso de uso: `<modulo>/usecases/<caso>/http` (un solo archivo, `<Caso>Endpoint`, con el
    Request, el Response y el WebMapper declarados como tipos internos privados) y
-   `<modulo>/features/<caso>/application` (Command o Query, UseCase, Result).
-2. Lo compartido de un módulo vive en `<modulo>/domain`, `<modulo>/application` (puertos de salida en
-   `port/out`; contrato para otros módulos en `api`; eventos en `event`; excepciones en `exception`; modelos de lectura en `readmodel`) y
+   `<modulo>/usecases/<caso>/core` (Command o Query, UseCase, Result y los puertos de salida que solo usa
+   ese caso de uso).
+2. Lo compartido de un módulo vive en `<modulo>/domain`, `<modulo>/core` (puertos de salida que usan varios
+   casos de uso en `port/out`; contrato para otros módulos en `moduleapi`; eventos en `event`; excepciones en
+   `exception`; modelos de lectura en `readmodel`) y
    `<modulo>/infrastructure` (`persistence`, `notification`, `storage`: un subpaquete por responsabilidad).
 3. El dominio (`domain`) es Java puro: sin Spring, sin Jakarta Persistence, sin Jakarta Validation.
 4. Los casos de uso (`<Caso>UseCase`) no reciben Requests ni devuelven Responses HTTP, ni usan entidades JPA, `ResponseEntity`,
@@ -26,10 +28,10 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
 6. El dominio está separado de la entidad JPA: `<Entidad>JpaEntity` y su mapper viven en
    `infrastructure/persistence`; el adaptador implementa los puertos de salida.
 7. Un slice no llama a otro slice. Entre módulos, `accounts` solo puede usar `ICustomerLookup` de `customers`.
-   El contrato que un módulo publica para otros módulos vive en `<modulo>/application/api`; `port/out`
+   El contrato que un módulo publica para otros módulos vive en `<modulo>/core/moduleapi`; `port/out`
    es solo para lo que el módulo necesita de afuera (base de datos, correo, almacenamiento).
    Una consulta que une datos de varios módulos es una composición en `composition/<consulta>`
-   (Query, Composition, Result y Endpoint): solo usa los paquetes `application/api` de los módulos y
+   (Query, Composition, Result y Endpoint): solo usa los paquetes `core/moduleapi` de los módulos y
    ningún módulo depende de ella. No es un módulo; si crecen, pueden volverse un módulo de reportería.
 8. Los Endpoints solo traducen HTTP (ruta, código de estado, cabeceras). La validación de forma se
    declara en el Request con Jakarta Bean Validation, un mensaje por restricción, y se activa con
@@ -53,12 +55,18 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
 14. El esquema cambia solo con una migración nueva `V<n>__<descripcion>.sql`; nunca se edita una migración
     ya aplicada. `spring.jpa.hibernate.ddl-auto=validate`. El SQL de las migraciones debe funcionar en
     PostgreSQL y en H2 en modo PostgreSQL.
-15. El límite transaccional es el método `handle` del UseCase que escribe (`@Transactional`); los
+15. El límite transaccional es el método `execute` del UseCase que escribe (`@Transactional`); los
     adaptadores no deciden la transacción de un caso de uso.
 16. Las consultas de lectura con SQL propio usan `JdbcClient` en un adaptador de `infrastructure/persistence`,
     con parámetros con nombre; nunca se concatenan valores en el SQL.
 17. Las credenciales no se versionan: llegan por variables de entorno o por `.env` (ignorado por Git);
     `.env.example` documenta las variables con valores ficticios.
+18. Visibilidad mínima: una clase es pública solo si otro paquete la usa. Los Endpoints, las entidades
+    JPA, los repositorios de Spring Data y los adaptadores son *package-private* (excepción temporal:
+    `CustomerJpaEntity` y `CustomerJpaRepository`, que todavía usa la persistencia de `accounts`). Cada
+    límite tiene un `package-info.java` que dice qué contiene y quién puede depender de él.
+19. Sin condicionales anidados (`if/else` profundos): usar *guard clauses* con retornos o excepciones
+    tempranas.
 
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.

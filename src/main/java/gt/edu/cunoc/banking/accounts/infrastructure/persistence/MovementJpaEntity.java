@@ -15,7 +15,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "movements")
-public class MovementJpaEntity {
+class MovementJpaEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // Composición de consultas: no es un módulo. Vive fuera de customers y accounts, solo usa lo que
-// cada uno publica en application/api y une las dos respuestas. Ningún módulo depende de ella.
+// cada uno publica en core/moduleapi y une las dos respuestas. Ningún módulo depende de ella.
 // Si con el tiempo aparecen más consultas de este tipo, puede crecer hasta un módulo de reportería.
 @Service
 public class ProfileWithAccountsComposition {

@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class ProfileWithAccountsEndpoint {
+class ProfileWithAccountsEndpoint {
     private final ProfileWithAccountsComposition composition;
 
-    public ProfileWithAccountsEndpoint(ProfileWithAccountsComposition composition) {
+    ProfileWithAccountsEndpoint(ProfileWithAccountsComposition composition) {
         this.composition = composition;
     }
 

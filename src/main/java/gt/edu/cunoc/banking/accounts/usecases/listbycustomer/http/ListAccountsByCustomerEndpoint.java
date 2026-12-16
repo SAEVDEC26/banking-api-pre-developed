@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class ListAccountsByCustomerEndpoint {
+class ListAccountsByCustomerEndpoint {
     private final ListAccountsByCustomerUseCase useCase;
 
-    public ListAccountsByCustomerEndpoint(ListAccountsByCustomerUseCase useCase) {
+    ListAccountsByCustomerEndpoint(ListAccountsByCustomerUseCase useCase) {
         this.useCase = useCase;
     }
 

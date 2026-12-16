@@ -19,11 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 // 201 sin cabecera Location: no existe una ruta de detalle de transferencia.
 @RestController
-public class TransferEndpoint {
+class TransferEndpoint {
 
     private final TransferUseCase useCase;
 
-    public TransferEndpoint(TransferUseCase useCase) {
+    TransferEndpoint(TransferUseCase useCase) {
         this.useCase = useCase;
     }
 
