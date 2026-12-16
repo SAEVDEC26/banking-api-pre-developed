@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.customers.infrastructure.storage;
 
-import gt.edu.cunoc.banking.customers.application.port.out.IPhotoStorage;
+import gt.edu.cunoc.banking.customers.usecases.uploadphoto.core.IPhotoStorage;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 

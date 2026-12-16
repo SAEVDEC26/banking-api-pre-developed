@@ -1,9 +1,9 @@
 package gt.edu.cunoc.banking.composition.profilewithaccounts;
 
-import gt.edu.cunoc.banking.accounts.application.api.IAccountLookup;
-import gt.edu.cunoc.banking.customers.application.api.CustomerSummary;
-import gt.edu.cunoc.banking.customers.application.api.ICustomerLookup;
-import gt.edu.cunoc.banking.customers.application.exception.CustomerNotFoundException;
+import gt.edu.cunoc.banking.accounts.core.moduleapi.IAccountLookup;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
+import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
+import gt.edu.cunoc.banking.customers.core.exception.CustomerNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +22,7 @@ public class ProfileWithAccountsComposition {
 
     // Una sola transacción de lectura: las dos consultas ven el mismo estado de la base de datos.
     @Transactional(readOnly = true)
-    public ProfileWithAccountsResult handle(ProfileWithAccountsQuery query) {
+    public ProfileWithAccountsResult execute(ProfileWithAccountsQuery query) {
         CustomerSummary customer = customers.findSummaryById(query.customerId())
             .orElseThrow(() -> new CustomerNotFoundException("Cliente no encontrado"));
         return new ProfileWithAccountsResult(customer, accounts.findSummariesByCustomerId(customer.id()));

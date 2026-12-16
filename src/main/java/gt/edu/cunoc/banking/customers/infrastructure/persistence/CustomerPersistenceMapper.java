@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.customers.infrastructure.persistence;
 
-import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
+import gt.edu.cunoc.banking.customers.core.readmodel.CustomerDetails;
 import gt.edu.cunoc.banking.customers.domain.Customer;
 
 // Traduce entre el modelo de dominio y la entidad JPA.

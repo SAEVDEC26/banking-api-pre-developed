@@ -1,7 +1,7 @@
 package gt.edu.cunoc.banking.composition.profilewithaccounts;
 
-import gt.edu.cunoc.banking.accounts.application.api.AccountSummary;
-import gt.edu.cunoc.banking.customers.application.api.CustomerSummary;
+import gt.edu.cunoc.banking.accounts.core.moduleapi.AccountSummary;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,7 +21,7 @@ public class ProfileWithAccountsEndpoint {
     public ProfileWithAccountsResponse get(
             @PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id) {
         return ProfileWithAccountsWebMapper.toResponse(
-            composition.handle(ProfileWithAccountsWebMapper.toQuery(id)));
+            composition.execute(ProfileWithAccountsWebMapper.toQuery(id)));
     }
 
     private record ProfileWithAccountsResponse(CustomerResponse customer, List<AccountResponse> accounts) {

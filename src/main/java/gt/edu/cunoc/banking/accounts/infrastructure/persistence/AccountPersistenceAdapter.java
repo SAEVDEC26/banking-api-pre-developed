@@ -1,10 +1,10 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
-import gt.edu.cunoc.banking.accounts.application.api.AccountSummary;
-import gt.edu.cunoc.banking.accounts.application.api.IAccountLookup;
-import gt.edu.cunoc.banking.accounts.application.readmodel.AccountDetails;
-import gt.edu.cunoc.banking.accounts.application.port.out.IAccountQueryRepository;
-import gt.edu.cunoc.banking.accounts.application.port.out.IAccountRepository;
+import gt.edu.cunoc.banking.accounts.core.moduleapi.AccountSummary;
+import gt.edu.cunoc.banking.accounts.core.moduleapi.IAccountLookup;
+import gt.edu.cunoc.banking.accounts.core.readmodel.AccountDetails;
+import gt.edu.cunoc.banking.accounts.core.port.out.IAccountQueryRepository;
+import gt.edu.cunoc.banking.accounts.core.port.out.IAccountRepository;
 import gt.edu.cunoc.banking.accounts.domain.Account;
 import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
 import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaRepository;

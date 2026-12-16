@@ -1,0 +1,59 @@
+package gt.edu.cunoc.banking.accounts.usecases.statement.http;
+
+import gt.edu.cunoc.banking.accounts.domain.MovementType;
+import gt.edu.cunoc.banking.accounts.usecases.statement.core.AccountStatementQuery;
+import gt.edu.cunoc.banking.accounts.usecases.statement.core.AccountStatementResult;
+import gt.edu.cunoc.banking.accounts.usecases.statement.core.AccountStatementUseCase;
+import jakarta.validation.constraints.Positive;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class AccountStatementEndpoint {
+
+    private final AccountStatementUseCase useCase;
+
+    public AccountStatementEndpoint(AccountStatementUseCase useCase) {
+        this.useCase = useCase;
+    }
+
+    @GetMapping("/api/accounts/{id}/statement")
+    public AccountStatementResponse statement(
+            @PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id,
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return AccountStatementWebMapper.toResponse(
+            useCase.execute(AccountStatementWebMapper.toQuery(id, from, to)));
+    }
+
+    private record AccountStatementResponse(Long accountId, LocalDate from, LocalDate to, List<Line> lines) {
+
+        public record Line(OffsetDateTime occurredAt, MovementType type, BigDecimal amount, UUID transferId) {
+        }
+    }
+
+    private static final class AccountStatementWebMapper {
+
+        private AccountStatementWebMapper() { }
+
+        static AccountStatementQuery toQuery(Long id, LocalDate from, LocalDate to) {
+            return new AccountStatementQuery(id, from, to);
+        }
+
+        static AccountStatementResponse toResponse(AccountStatementResult result) {
+            return new AccountStatementResponse(result.accountId(), result.from(), result.to(),
+                result.lines().stream()
+                    .map(line -> new AccountStatementResponse.Line(line.occurredAt(), line.movementType(),
+                        line.amount(), line.transferId()))
+                    .toList());
+        }
+    }
+}

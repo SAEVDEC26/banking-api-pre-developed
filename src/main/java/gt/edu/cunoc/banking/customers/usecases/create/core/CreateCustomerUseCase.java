@@ -1,0 +1,37 @@
+package gt.edu.cunoc.banking.customers.usecases.create.core;
+
+import gt.edu.cunoc.banking.customers.core.event.CustomerRegistered;
+import gt.edu.cunoc.banking.customers.core.exception.DuplicateCustomerEmailException;
+import gt.edu.cunoc.banking.customers.core.port.out.ICustomerRepository;
+import gt.edu.cunoc.banking.customers.core.CustomerInputNormalizer;
+import gt.edu.cunoc.banking.customers.domain.Customer;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+// Caso de uso "registrar cliente": recibe un Command y devuelve un Result, sin conocer HTTP.
+@Service
+public class CreateCustomerUseCase {
+    private final ICustomerRepository customers;
+    private final ApplicationEventPublisher events;
+
+    public CreateCustomerUseCase(ICustomerRepository customers, ApplicationEventPublisher events) {
+        this.customers = customers;
+        this.events = events;
+    }
+
+    @Transactional
+    public CreateCustomerResult execute(CreateCustomerCommand command) {
+        String name = CustomerInputNormalizer.normalizeName(command.name());
+        String email = CustomerInputNormalizer.normalizeEmail(command.email());
+        if (customers.existsByEmail(email)) {
+            throw new DuplicateCustomerEmailException(email);
+        }
+
+        Customer saved = customers.save(new Customer(name, email));
+        // El publicador no conoce a los suscriptores: solo anuncia que el cliente se registró.
+        events.publishEvent(new CustomerRegistered(saved.getId(), saved.getEmail()));
+        return new CreateCustomerResult(saved.getId(), saved.getName(),
+            saved.getEmail(), saved.getPhotoReference());
+    }
+}

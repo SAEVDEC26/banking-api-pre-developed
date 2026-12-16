@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
-import gt.edu.cunoc.banking.accounts.application.port.out.IMovementRepository;
+import gt.edu.cunoc.banking.accounts.core.port.out.IMovementRepository;
 import gt.edu.cunoc.banking.accounts.domain.Movement;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

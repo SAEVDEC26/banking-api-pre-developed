@@ -1,13 +1,13 @@
 package gt.edu.cunoc.banking.customers.infrastructure.persistence;
 
-import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
-import gt.edu.cunoc.banking.customers.application.readmodel.CustomerPage;
-import gt.edu.cunoc.banking.customers.application.readmodel.CustomerSearch;
-import gt.edu.cunoc.banking.customers.application.api.CustomerSummary;
-import gt.edu.cunoc.banking.customers.application.api.ICustomerLookup;
-import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
-import gt.edu.cunoc.banking.customers.application.port.out.ICustomerQueryRepository;
-import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
+import gt.edu.cunoc.banking.customers.core.readmodel.CustomerDetails;
+import gt.edu.cunoc.banking.customers.core.readmodel.CustomerPage;
+import gt.edu.cunoc.banking.customers.core.readmodel.CustomerSearchFilter;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
+import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
+import gt.edu.cunoc.banking.customers.core.exception.DuplicateCustomerEmailException;
+import gt.edu.cunoc.banking.customers.core.port.out.ICustomerQueryRepository;
+import gt.edu.cunoc.banking.customers.core.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.domain.Customer;
 import java.util.Locale;
 import java.util.Optional;
@@ -67,7 +67,7 @@ class CustomerPersistenceAdapter implements ICustomerRepository, ICustomerQueryR
     }
 
     @Override
-    public CustomerPage findDetails(CustomerSearch search) {
+    public CustomerPage findDetails(CustomerSearchFilter search) {
         Sort.Direction direction = search.ascending() ? Sort.Direction.ASC : Sort.Direction.DESC;
         Sort sort = Sort.by(direction, search.sortProperty());
         if (!"id".equals(search.sortProperty())) {

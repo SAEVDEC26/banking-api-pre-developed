@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.customers.infrastructure.notification;
 
-import gt.edu.cunoc.banking.customers.application.port.out.IEmailSender;
+import gt.edu.cunoc.banking.customers.core.port.out.IEmailSender;
 import org.springframework.stereotype.Component;
 
 // Adaptador secundario: simula el proveedor de correo imprimiendo en consola.

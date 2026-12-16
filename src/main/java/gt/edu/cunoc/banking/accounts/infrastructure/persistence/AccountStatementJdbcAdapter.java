@@ -1,7 +1,7 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
-import gt.edu.cunoc.banking.accounts.application.port.out.IAccountStatementQueryRepository;
-import gt.edu.cunoc.banking.accounts.application.readmodel.StatementLine;
+import gt.edu.cunoc.banking.accounts.core.port.out.IAccountStatementQueryRepository;
+import gt.edu.cunoc.banking.accounts.core.readmodel.StatementLine;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;

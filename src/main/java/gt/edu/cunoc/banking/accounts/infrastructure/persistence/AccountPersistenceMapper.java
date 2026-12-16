@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
-import gt.edu.cunoc.banking.accounts.application.readmodel.AccountDetails;
+import gt.edu.cunoc.banking.accounts.core.readmodel.AccountDetails;
 import gt.edu.cunoc.banking.accounts.domain.Account;
 import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
 
