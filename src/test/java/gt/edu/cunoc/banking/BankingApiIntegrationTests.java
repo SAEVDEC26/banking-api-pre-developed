@@ -66,7 +66,7 @@ class BankingApiIntegrationTests {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[?(@.id == %d)]", id).exists());
 
-        assertThat(output.getOut()).contains("[EMAIL SIMULADO] Bienvenida a ana.lopez@example.com");
+        assertThat(output.getOut()).contains("[EMAIL SIMULADO] Bienvenida a a***@example.com");
     }
 
     @Test

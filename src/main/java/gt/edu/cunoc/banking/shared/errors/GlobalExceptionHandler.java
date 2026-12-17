@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -140,7 +141,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
-    // Spring no completa instance: se asigna la ruta de la petición a todo ProblemDetail.
+    // Spring no completa instance: se asignan la ruta y el traceId a todo ProblemDetail.
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
@@ -150,9 +151,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return super.createResponseEntity(body, headers, statusCode, request);
     }
 
+    // Ruta de la petición y traceId (lo pone RequestTracingFilter en el MDC): quien recibe el error
+    // puede reportarlo y el equipo encuentra las líneas de log de esa petición.
     private static ProblemDetail at(HttpServletRequest request, ProblemDetail problem) {
         if (problem.getInstance() == null) {
             problem.setInstance(URI.create(request.getRequestURI()));
+        }
+        String traceId = MDC.get("traceId");
+        if (traceId != null) {
+            problem.setProperty("traceId", traceId);
         }
         return problem;
     }

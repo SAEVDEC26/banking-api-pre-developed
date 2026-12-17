@@ -44,7 +44,7 @@ class NotificationAfterCommitTests {
     void sendsWelcomeEmailAfterRegistrationCommitsAndRecordsIt(CapturedOutput output) {
         createCustomer.execute(new CreateCustomerCommand("Ana Commit", "ana.commit@example.test"));
 
-        assertThat(output).contains("[EMAIL SIMULADO] Bienvenida a ana.commit@example.test");
+        assertThat(output).contains("[EMAIL SIMULADO] Bienvenida a a***@example.test");
         assertThat(statusesOf("ana.commit@example.test", "BIENVENIDA")).containsExactly("ENVIADA");
     }
 
@@ -68,7 +68,7 @@ class NotificationAfterCommitTests {
 
         transfer.execute(new TransferCommand(source, target, new BigDecimal("75.00")));
 
-        assertThat(output).contains("[EMAIL SIMULADO] Transferencia realizada a eva.origen@example.test");
+        assertThat(output).contains("[EMAIL SIMULADO] Transferencia realizada a e***@example.test");
         assertThat(statusesOf("eva.origen@example.test", "TRANSFERENCIA")).containsExactly("ENVIADA");
         assertThat(statusesOf("raul.destino@example.test", "TRANSFERENCIA")).isEmpty();
     }

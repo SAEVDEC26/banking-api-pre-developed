@@ -71,7 +71,8 @@ class SecurityIntegrationTests {
             .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(401))
-            .andExpect(jsonPath("$.instance").value("/api/customers"));
+            .andExpect(jsonPath("$.instance").value("/api/customers"))
+            .andExpect(jsonPath("$.traceId").exists());
     }
 
     @Test

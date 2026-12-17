@@ -9,6 +9,8 @@ import gt.edu.cunoc.banking.accounts.domain.Money;
 import gt.edu.cunoc.banking.accounts.domain.Movement;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 // Caso de uso "transferir": orquesta; la regla de fondos vive en Account.
 @Service
 public class TransferUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(TransferUseCase.class);
 
     private final IAccountRepository accounts;
     private final IMovementRepository movements;
@@ -47,6 +51,9 @@ public class TransferUseCase {
         // Se publica dentro de la transacción; los suscriptores lo reciben solo si se confirma.
         events.publishEvent(new TransferCompleted(source.getId(), target.getId(),
             source.getCustomerId(), amount.amount(), now));
+        // Hecho de negocio en INFO, sin datos personales: ids y monto. El traceId lo agrega el MDC.
+        log.info("Transferencia {} de la cuenta {} a la cuenta {} por {}", transferId, source.getId(),
+            target.getId(), amount.amount());
         return new TransferResult(transferId, debited.getId(), debited.getBalance().amount(),
             credited.getId(), credited.getBalance().amount(), amount.amount(), now);
     }
