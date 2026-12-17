@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.accounts.usecases.statement;
 
+import static gt.edu.cunoc.banking.TestTokens.customer;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,9 +18,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 class AccountStatementIntegrationTests {
 
     private static final LocalDate TODAY = LocalDate.now(ZoneId.of("America/Guatemala"));
@@ -81,6 +84,7 @@ class AccountStatementIntegrationTests {
 
     private void transfer(long source, long target, String amount) throws Exception {
         mvc.perform(post("/api/transfers")
+                .with(customer(ownerOf(source)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"sourceAccountId": %d, "targetAccountId": %d, "amount": %s}
@@ -111,5 +115,11 @@ class AccountStatementIntegrationTests {
             .param("id", accountId)
             .update();
         return accountId;
+    }
+
+    // Transferir es del CUSTOMER dueño de la cuenta de origen: el token simulado lleva su customer_id.
+    private long ownerOf(long accountId) {
+        return jdbc.sql("SELECT customer_id FROM accounts WHERE id = :id")
+            .param("id", accountId).query(Long.class).optional().orElse(0L);
     }
 }

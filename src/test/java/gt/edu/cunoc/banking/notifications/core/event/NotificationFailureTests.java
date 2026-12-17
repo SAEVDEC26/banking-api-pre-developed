@@ -11,10 +11,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 // El proveedor de correo falla: el registro se confirma igual y el aviso queda FALLIDA.
 @SpringBootTest(properties = "banking.email.simulate-failure=true")
 @AutoConfigureMockMvc
+@WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 class NotificationFailureTests {
 
     @Autowired

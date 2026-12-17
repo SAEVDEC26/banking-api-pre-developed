@@ -13,3 +13,13 @@ FROM (VALUES ('lucia.mendez@example.com', 'SAVINGS',  1500.00),
 JOIN customers c ON c.email = d.email
 WHERE NOT EXISTS (SELECT 1 FROM accounts a
                   WHERE a.customer_id = c.id AND a.account_type = d.account_type);
+
+-- Usuarios ficticios (contraseña de demostración: Demo#2026). Solo el hash BCrypt queda en la base.
+INSERT INTO app_users (username, password_hash, role, customer_id)
+SELECT u.username, u.password_hash, u.role, c.id
+FROM (VALUES ('cajero', '$2a$10$lZvS5y84YJtzwQkXL3jt7OuPNG5l3tecajC92x6hUmTrc3Yugr/sS', 'TELLER',   NULL),
+             ('lucia',  '$2a$10$inV/CMAx6cK5Vw.gEebRGuwtMWiU8PLVSDC2TcMR0QRo/LOlVwWLK', 'CUSTOMER', 'lucia.mendez@example.com'),
+             ('carlos', '$2a$10$JPhE9uxcPac3LdQHXI/Ade2.YjEfMtSRKhbXBWsksJcXntoMeYuTu', 'CUSTOMER', 'carlos.perez@example.com'))
+     AS u (username, password_hash, role, email)
+LEFT JOIN customers c ON c.email = u.email
+ON CONFLICT (username) DO NOTHING;

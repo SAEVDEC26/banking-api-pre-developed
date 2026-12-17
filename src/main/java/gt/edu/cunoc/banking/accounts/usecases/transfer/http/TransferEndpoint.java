@@ -3,6 +3,7 @@ package gt.edu.cunoc.banking.accounts.usecases.transfer.http;
 import gt.edu.cunoc.banking.accounts.usecases.transfer.core.TransferCommand;
 import gt.edu.cunoc.banking.accounts.usecases.transfer.core.TransferResult;
 import gt.edu.cunoc.banking.accounts.usecases.transfer.core.TransferUseCase;
+import gt.edu.cunoc.banking.shared.security.ResourceOwnership;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Digits;
@@ -13,6 +14,8 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,13 +25,20 @@ import org.springframework.web.bind.annotation.RestController;
 class TransferEndpoint {
 
     private final TransferUseCase useCase;
+    private final ResourceOwnership owner;
 
-    TransferEndpoint(TransferUseCase useCase) {
+    TransferEndpoint(TransferUseCase useCase, ResourceOwnership owner) {
         this.useCase = useCase;
+        this.owner = owner;
     }
 
     @PostMapping("/api/transfers")
-    public ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request) {
+    public ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request,
+                                                     Authentication caller) {
+        // La cuenta de origen viene en el cuerpo: la regla de dueño no se puede declarar en SecurityConfig.
+        if (!owner.ownsAccount(caller, request.sourceAccountId())) {
+            throw new AccessDeniedException("La cuenta de origen no pertenece al usuario");
+        }
         TransferResponse body = TransferWebMapper.toResponse(
             useCase.execute(TransferWebMapper.toCommand(request)));
         return ResponseEntity.status(HttpStatus.CREATED).body(body);

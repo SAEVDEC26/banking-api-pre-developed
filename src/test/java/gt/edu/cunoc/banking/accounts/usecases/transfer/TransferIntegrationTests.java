@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.accounts.usecases.transfer;
 
+import static gt.edu.cunoc.banking.TestTokens.customer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -16,9 +17,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 class TransferIntegrationTests {
 
     @Autowired
@@ -83,6 +86,7 @@ class TransferIntegrationTests {
 
     private org.springframework.test.web.servlet.RequestBuilder transfer(long source, long target, String amount) {
         return post("/api/transfers")
+            .with(customer(ownerOf(source)))
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"sourceAccountId": %d, "targetAccountId": %d, "amount": %s}
@@ -122,5 +126,11 @@ class TransferIntegrationTests {
     private long movementsOf(UUID transferId) {
         return jdbc.sql("SELECT COUNT(*) FROM movements WHERE transfer_id = :id")
             .param("id", transferId).query(Long.class).single();
+    }
+
+    // Transferir es del CUSTOMER dueño de la cuenta de origen: el token simulado lleva su customer_id.
+    private long ownerOf(long accountId) {
+        return jdbc.sql("SELECT customer_id FROM accounts WHERE id = :id")
+            .param("id", accountId).query(Long.class).optional().orElse(0L);
     }
 }

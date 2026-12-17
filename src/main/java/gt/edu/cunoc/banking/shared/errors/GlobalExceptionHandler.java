@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -50,6 +52,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidInputException.class)
     ProblemDetail invalidInput(InvalidInputException ex, HttpServletRequest request) {
         return at(request, problem(HttpStatus.BAD_REQUEST, "invalid-input", "Entrada inválida", ex.getMessage()));
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    ProblemDetail unauthorized(UnauthorizedException ex, HttpServletRequest request) {
+        return at(request, problem(HttpStatus.UNAUTHORIZED, "unauthorized", "No autenticado", ex.getMessage()));
+    }
+
+    // Llega desde ProblemDetailsSecurityHandler: falta el token, venció o la firma no coincide.
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ProblemDetail> unauthenticated(AuthenticationException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+            .body(at(request, problem(HttpStatus.UNAUTHORIZED, "unauthorized", "No autenticado",
+                "Se requiere un token válido")));
+    }
+
+    // Token válido, pero sin el rol o sin ser dueño del recurso (desde los filtros o desde un endpoint).
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail forbidden(AccessDeniedException ex, HttpServletRequest request) {
+        return at(request, problem(HttpStatus.FORBIDDEN, "forbidden", "Acceso denegado",
+            "No tiene permiso para realizar esta operación"));
     }
 
     // Una restricción de la base que no se tradujo antes: 409 sin el mensaje SQL.
