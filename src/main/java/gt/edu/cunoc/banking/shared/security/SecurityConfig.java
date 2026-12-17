@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/status", "/v3/api-docs/**", "/swagger-ui.html",
                     "/swagger-ui/**").permitAll()
+                // La infraestructura (Docker, un balanceador) consulta la salud sin token; no muestra detalles.
+                .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/error").permitAll()
                 // TELLER, o el CUSTOMER dueño del cliente {id}
                 .requestMatchers(HttpMethod.GET, "/api/customers/{id}", "/api/customers/{id}/accounts",
