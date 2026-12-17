@@ -18,8 +18,11 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
+import gt.edu.cunoc.banking.TestcontainersConfiguration;
+import org.springframework.context.annotation.Import;
 
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)   // PostgreSQL real: transacciones y restricciones como en producción
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 class TransferIntegrationTests {
