@@ -1,5 +1,25 @@
-# PostgreSQL local para desarrollo. Las credenciales se leen de .env (no se versiona).
+# Sistema completo para desarrollo: API (imagen de este Dockerfile), PostgreSQL y Mailpit.
+# Las credenciales y la clave JWT se leen de .env (no se versiona; ver .env.example).
+#   docker compose up --build -d      docker compose ps      docker compose logs api
 services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"          # solo en este equipo
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,demo   # docker: JSON, 0.0.0.0, SMTP; demo: datos y usuarios ficticios
+      DB_URL: jdbc:postgresql://postgres:5432/banking   # nombre del servicio, no localhost
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+    depends_on:                         # ordena el arranque; no reemplaza la readiness
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
   postgres:
     image: postgres:17
     environment:
@@ -7,9 +27,19 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "127.0.0.1:${DB_PORT:-5432}:5432"   # solo en este equipo; DB_PORT si 5432 está ocupado
+      - "127.0.0.1:${DB_PORT:-5432}:5432"   # para la API desde el IDE; DB_PORT si 5432 está ocupado
     volumes:
       - banking-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d banking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit           # SMTP de prueba: recibe los correos y los muestra, no los envía
+    ports:
+      - "127.0.0.1:8025:8025"        # interfaz web; el SMTP (1025) solo dentro de la red de Compose
 
 volumes:
   banking-data:
