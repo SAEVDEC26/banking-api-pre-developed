@@ -5,6 +5,8 @@ El esquema lo crean las migraciones de Flyway (`src/main/resources/db/migration`
 modo PostgreSQL con las mismas migraciones.
 Paquete raíz: `gt.edu.cunoc.banking`. Pruebas unitarias (`*Test`, sin Spring ni Docker): `.\mvnw.cmd test`;
 todas, incluidas las de integración (`*IT`, con Spring, MockMvc y Testcontainers): `.\mvnw.cmd verify`.
+`verify` también combina la cobertura de las dos fases (JaCoCo) en `target/site/jacoco-merged/index.html` y
+falla si las líneas cubiertas de `domain` y `usecases/*/core` bajan de 50 % (`jacoco.line.minimum`).
 
 ## Objetivo de la refactorización
 Combinar Vertical Slice Architecture, puertos y adaptadores (hexagonal), la regla de dependencias de
