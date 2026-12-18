@@ -21,6 +21,7 @@ Sesión del 3 de diciembre de 2026
 | [0010](#adr-0010--versión-de-la-api-en-el-segmento-de-ruta) | Versión de la API en el segmento de ruta (`/api/v1`) | Propuesto |
 | [0011](#adr-0011--estado-de-cuenta-en-pdf-por-negociación-de-contenido-con-openpdf) | Estado de cuenta en PDF por negociación de contenido, con OpenPDF | Propuesto |
 | [0012](#adr-0012--tipo-de-cambio-de-un-servicio-externo-consultado-fuera-de-la-transacción) | Tipo de cambio de un servicio externo, consultado fuera de la transacción | Propuesto |
+| [0013](#adr-0013--fotografías-en-un-almacenamiento-compatible-con-s3-rustfs) | Fotografías en un almacenamiento compatible con S3 (RustFS) | Propuesto |
 
 ---
 
@@ -236,6 +237,22 @@ Sesión del 3 de diciembre de 2026
 
 ---
 
+## ADR-0013 — Fotografías en un almacenamiento compatible con S3 (RustFS)
+
+**Fecha:** 2026-12-18
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. Reemplaza la parte de almacenamiento de ADR-0004 (integraciones simuladas). |
+| Contexto | `MockPhotoStorage` solo generaba una referencia `mock://`: la imagen no se guardaba. Al separar servicios, ningún contenedor puede guardar archivos en su disco local (se pierden al recrearlo y no se comparten entre réplicas). La fotografía es un dato personal: no debe tener URL pública. MinIO, la opción habitual para desarrollo, archivó su repositorio comunitario en 2026. |
+| Alternativas | (a) Disco local o columna `BYTEA` en PostgreSQL. (b) AWS S3 real. (c) Servidor compatible con S3 en Docker: RustFS (Apache 2.0, consola web, un contenedor), SeaweedFS (Apache 2.0, más maduro, configuración de credenciales en JSON) o Garage (AGPL). |
+| Decisión | (c) con RustFS en desarrollo y pruebas, y el AWS SDK for Java v2 en el código. El puerto `IPhotoStorage` (en `customers/core/port/out`, porque lo usan subir y descargar) lo implementa `S3PhotoStorage` con `endpointOverride` y `forcePathStyle`. El bucket es privado y se crea en el primer uso; la descarga pasa por `GET /api/v1/customers/{id}/photo` con la misma regla de dueño que el resto del cliente. Las claves llegan por variables de entorno. Una falla del almacenamiento responde 503. |
+| Consecuencias positivas | Mismo código para AWS S3, RustFS, SeaweedFS o Garage: solo cambia el endpoint. Los contenedores de la API quedan sin estado. La prueba del adaptador corre contra un servidor S3 real (Testcontainers). |
+| Consecuencias negativas | Un contenedor más en Compose y en las pruebas. La subida va antes de la transacción: si falla el registro de la referencia, queda un objeto huérfano. La API sirve los bytes (más tráfico que una URL prefirmada). RustFS es joven; si da problemas, SeaweedFS es el plan B. |
+| Revisión | Con archivos grandes o mucho tráfico: URL prefirmadas de corta duración (`S3Presigner`) en lugar de pasar los bytes por la API; limpieza periódica de objetos huérfanos. |
+
+---
+
 ## Decisiones que no requieren un ADR
 
 No toda decisión es arquitectónica. Estas se tomaron en el código, pero se documentan mejor en el propio código o en la guía, porque su impacto es local y fácil de revertir:
@@ -258,6 +275,8 @@ No toda decisión es arquitectónica. Estas se tomaron en el código, pero se do
 - Spring Framework — Exceptions en Web MVC: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html
 - Spring Framework — API Versioning: https://docs.spring.io/spring-framework/reference/web/webmvc-versioning.html
 - OWASP. *File Upload Cheat Sheet*: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+- AWS SDK for Java 2.x: https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/home.html
+- RustFS: https://github.com/rustfs/rustfs
 - OpenPDF: https://github.com/LibrePDF/OpenPDF
 
 **Propuesta didáctica**

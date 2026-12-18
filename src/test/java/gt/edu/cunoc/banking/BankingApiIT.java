@@ -225,18 +225,6 @@ class BankingApiIT {
     }
 
     @Test
-    void uploadsPhotoAsMockReference(CapturedOutput output) throws Exception {
-        Long id = createCustomer("Diego Ruiz", "diego.ruiz@example.com");
-        MockMultipartFile photo = new MockMultipartFile("file", "foto.png", "image/png", PNG);
-
-        mvc.perform(multipart("/api/v1/customers/{id}/photo", id).file(photo))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.photoReference", startsWith("mock://customers/" + id + "/")));
-
-        assertThat(output.getOut()).contains("[IMAGEN SIMULADA] cliente=" + id + " tipo=image/png");
-    }
-
-    @Test
     void rejectsInvalidPhoto() throws Exception {
         Long id = createCustomer("Elena Paz", "elena.paz@example.com");
 

@@ -3,6 +3,8 @@ package gt.edu.cunoc.banking.customers.usecases.uploadphoto.http;
 import gt.edu.cunoc.banking.customers.usecases.uploadphoto.core.UploadCustomerPhotoCommand;
 import gt.edu.cunoc.banking.customers.usecases.uploadphoto.core.UploadCustomerPhotoResult;
 import gt.edu.cunoc.banking.customers.usecases.uploadphoto.core.UploadCustomerPhotoUseCase;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,12 +30,16 @@ class UploadCustomerPhotoEndpoint {
     private record UploadCustomerPhotoResponse(Long id, String name, String email, String photoReference) {
     }
 
-    // El MultipartFile termina aquí: al Command solo pasan el tipo y el tamaño.
+    // El MultipartFile termina aquí: al Command pasan el tipo y los bytes.
     private static final class UploadCustomerPhotoWebMapper {
         private UploadCustomerPhotoWebMapper() { }
 
         static UploadCustomerPhotoCommand toCommand(Long customerId, MultipartFile file) {
-            return new UploadCustomerPhotoCommand(customerId, file.getContentType(), file.getSize());
+            try {
+                return new UploadCustomerPhotoCommand(customerId, file.getContentType(), file.getBytes());
+            } catch (IOException ex) {
+                throw new UncheckedIOException("No se pudo leer el archivo recibido", ex);
+            }
         }
 
         static UploadCustomerPhotoResponse toResponse(UploadCustomerPhotoResult result) {

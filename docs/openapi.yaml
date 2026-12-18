@@ -9,8 +9,8 @@ info:
 
     - Prototipo sin autenticación; escucha solo en `127.0.0.1`.
     - Los datos se pierden al reiniciar (H2 en memoria con `create-drop`).
-    - El correo de bienvenida y el almacenamiento de fotografías están simulados: se imprimen en consola
-      (`[EMAIL SIMULADO]` y `[IMAGEN SIMULADA]`).
+    - Las fotografías se guardan en un bucket privado de un servidor compatible con S3 (RustFS en Compose)
+      y solo se descargan por la API (`GET /api/v1/customers/{id}/photo`).
     - Todos los errores se devuelven como Problem Details (RFC 9457) con el tipo de medio
       `application/problem+json`: esquema `Problem`, y `ValidationProblem` (con la extensión `errors`) cuando
       falla la validación de forma.
@@ -209,13 +209,48 @@ paths:
   /api/v1/customers/{id}/photo:
     parameters:
       - $ref: '#/components/parameters/CustomerId'
+    get:
+      tags: [Clientes]
+      operationId: getCustomerPhoto
+      summary: Descargar la fotografía de un cliente
+      description: |
+        Devuelve los bytes de la imagen con su tipo (`image/png` o `image/jpeg`) y `Cache-Control: no-store`.
+        Solo el cajero o el cliente dueño; la imagen no tiene URL pública.
+      responses:
+        '200':
+          description: Fotografía del cliente.
+          content:
+            image/png:
+              schema:
+                contentMediaType: image/png
+            image/jpeg:
+              schema:
+                contentMediaType: image/jpeg
+        '403':
+          description: El cliente autenticado no es el dueño.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: El cliente no existe o no tiene fotografía.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: El almacenamiento de fotografías no respondió.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       tags: [Clientes]
       operationId: uploadCustomerPhoto
       summary: Cargar la fotografía de un cliente
       description: |
-        Acepta una imagen PNG o JPEG no vacía. El almacenamiento es simulado: se genera una referencia
-        `mock://customers/{id}/{uuid}` y se guarda en el cliente.
+        Acepta una imagen PNG o JPEG no vacía. La guarda en un bucket privado compatible con S3 con la clave
+        `customers/{id}/{uuid}`, que se registra en el cliente. Si el almacenamiento no responde: 503.
         El tipo se valida con el `Content-Type` declarado para la parte `file`.
       requestBody:
         required: true
@@ -242,7 +277,7 @@ paths:
                 id: 1
                 name: Ana Lopez
                 email: ana.lopez@example.com
-                photoReference: mock://customers/1/a83c2669-1c02-4dae-b596-a458400eef91
+                photoReference: customers/1/a83c2669-1c02-4dae-b596-a458400eef91
         '400':
           description: Archivo vacío, tipo no permitido o identificador no numérico.
           content:
@@ -664,8 +699,8 @@ components:
           format: email
         photoReference:
           type: [string, 'null']
-          description: Referencia simulada de la fotografía; `null` si no se ha cargado.
-          example: mock://customers/1/a83c2669-1c02-4dae-b596-a458400eef91
+          description: Clave del objeto en el almacenamiento; `null` si no se ha cargado.
+          example: customers/1/a83c2669-1c02-4dae-b596-a458400eef91
 
     CustomerPage:
       type: object

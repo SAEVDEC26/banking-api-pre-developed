@@ -97,6 +97,10 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
     conexión y lectura en propiedades, y traduce toda falla técnica a una excepción de aplicación que
     hereda de `ExternalServiceUnavailableException` (503). Se prueba contra WireMock, no contra el servicio real.
 
+26. Los archivos (fotografías) se guardan en un almacenamiento compatible con S3 mediante `IPhotoStorage`;
+    nunca en el disco del contenedor ni con una URL pública. La descarga pasa por la API con las mismas
+    reglas de acceso que el recurso dueño.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar

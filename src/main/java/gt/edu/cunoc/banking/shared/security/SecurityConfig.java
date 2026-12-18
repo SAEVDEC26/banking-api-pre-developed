@@ -43,7 +43,7 @@ public class SecurityConfig {
                 .requestMatchers("/error").permitAll()
                 // TELLER, o el CUSTOMER dueño del cliente {id}
                 .requestMatchers(HttpMethod.GET, "/api/v1/customers/{id}", "/api/v1/customers/{id}/accounts",
-                    "/api/v1/customers/{id}/profile-with-accounts")
+                    "/api/v1/customers/{id}/profile-with-accounts", "/api/v1/customers/{id}/photo")
                 .access((authentication, context) -> new AuthorizationDecision(
                     owner.isTeller(authentication.get())
                         || owner.ownsCustomer(authentication.get(), context.getVariables().get("id"))))

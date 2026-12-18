@@ -113,7 +113,7 @@ Content-Type: application/json
 GET {{baseUrl}}/api/v1/customers/1/accounts
 Authorization: Bearer {{tellerToken}}
 
-### 13. Subir fotografia PNG -> 200, referencia mock://
+### 13. Subir fotografia PNG -> 200, photoReference customers/1/<uuid> (guardada en RustFS)
 POST {{baseUrl}}/api/v1/customers/1/photo
 Authorization: Bearer {{tellerToken}}
 Content-Type: multipart/form-data; boundary=FotoBoundary
@@ -297,3 +297,11 @@ Authorization: Bearer {{luciaToken}}
 Content-Type: application/json
 
 {"sourceAccountId": 2, "targetAccountId": 4, "amount": 50.00}
+
+### 43. Descargar la fotografia (despues de la 13) como Lucia, duena del cliente 1 -> 200 image/png, no-store
+GET {{baseUrl}}/api/v1/customers/1/photo
+Authorization: Bearer {{luciaToken}}
+
+### 44. Carlos intenta ver la fotografia del cliente 1 -> 403 Problem Details
+GET {{baseUrl}}/api/v1/customers/1/photo
+Authorization: Bearer {{carlosToken}}
