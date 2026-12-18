@@ -3,7 +3,8 @@
 Proyecto didáctico: API bancaria en Java 25, Spring Boot 4.2, Spring Data JPA y PostgreSQL (Docker Compose).
 El esquema lo crean las migraciones de Flyway (`src/main/resources/db/migration`); las pruebas usan H2 en
 modo PostgreSQL con las mismas migraciones.
-Paquete raíz: `gt.edu.cunoc.banking`. Pruebas: `.\mvnw.cmd test` (PowerShell) o `./mvnw test`.
+Paquete raíz: `gt.edu.cunoc.banking`. Pruebas unitarias (`*Test`, sin Spring ni Docker): `.\mvnw.cmd test`;
+todas, incluidas las de integración (`*IT`, con Spring, MockMvc y Testcontainers): `.\mvnw.cmd verify`.
 
 ## Objetivo de la refactorización
 Combinar Vertical Slice Architecture, puertos y adaptadores (hexagonal), la regla de dependencias de

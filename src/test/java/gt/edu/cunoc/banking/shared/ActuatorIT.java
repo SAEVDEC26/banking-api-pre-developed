@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 // Health y probes sin token y sin detalles; nada más de Actuator expuesto por HTTP.
 @SpringBootTest
 @AutoConfigureMockMvc
-class ActuatorIntegrationTests {
+class ActuatorIT {
 
     @Autowired
     private MockMvc mvc;

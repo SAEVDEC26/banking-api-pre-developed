@@ -23,7 +23,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 @SpringBootTest
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
-class AccountStatementIntegrationTests {
+class AccountStatementIT {
 
     private static final LocalDate TODAY = LocalDate.now(ZoneId.of("America/Guatemala"));
 

@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero
 @ExtendWith(OutputCaptureExtension.class)
-class RequestTracingFilterTests {
+class RequestTracingFilterIT {
 
     @Autowired
     private MockMvc mvc;

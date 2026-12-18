@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 // Inicio de sesión real (JWT firmado) y reglas de acceso: 200, 401 y 403 en Problem Details.
 @SpringBootTest
 @AutoConfigureMockMvc
-class SecurityIntegrationTests {
+class SecurityIT {
 
     @Autowired
     private MockMvc mvc;

@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 // son la última defensa si un error en el código intenta guardar datos inválidos.
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-class DatabaseConstraintsTests {
+class DatabaseConstraintsIT {
 
     @Autowired
     private JdbcClient jdbc;

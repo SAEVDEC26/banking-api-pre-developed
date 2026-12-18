@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Import;
 @Import(TestcontainersConfiguration.class)   // PostgreSQL real: transacciones y restricciones como en producción
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
-class TransferIntegrationTests {
+class TransferIT {
 
     @Autowired
     private MockMvc mvc;

@@ -18,7 +18,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 @SpringBootTest
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
-class ProfileWithAccountsIntegrationTests {
+class ProfileWithAccountsIT {
 
     @Autowired
     private MockMvc mvc;

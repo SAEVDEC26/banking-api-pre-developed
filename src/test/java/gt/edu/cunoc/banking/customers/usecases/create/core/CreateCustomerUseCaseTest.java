@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 
 // Pruebas unitarias sin Spring: el puerto y el publicador son dobles escritos a mano.
-class CreateCustomerUseCaseTests {
+class CreateCustomerUseCaseTest {
 
     private final FakeCustomerRepository customers = new FakeCustomerRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();

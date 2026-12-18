@@ -29,7 +29,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 @ExtendWith(OutputCaptureExtension.class)
-class BankingApiIntegrationTests {
+class BankingApiIT {
 
     private static final byte[] PNG = java.util.Base64.getDecoder().decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");

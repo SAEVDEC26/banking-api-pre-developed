@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @ExtendWith(OutputCaptureExtension.class)
-class NotificationAfterCommitTests {
+class NotificationAfterCommitIT {
 
     @Autowired
     private CreateCustomerUseCase createCustomer;

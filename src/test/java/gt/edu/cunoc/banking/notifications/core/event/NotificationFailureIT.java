@@ -17,7 +17,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 @SpringBootTest(properties = "banking.email.simulate-failure=true")
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
-class NotificationFailureTests {
+class NotificationFailureIT {
 
     @Autowired
     private MockMvc mvc;
