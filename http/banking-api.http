@@ -262,3 +262,13 @@ Content-Type: application/json
 ### 37. Ruta sin version -> 404; version no soportada (v2) -> 400 Problem Details
 GET {{baseUrl}}/api/v2/customers
 Authorization: Bearer {{tellerToken}}
+
+### 38. Estado de cuenta en PDF (misma ruta que la 27, otra representacion) -> 200 application/pdf
+GET {{baseUrl}}/api/v1/accounts/2/statement?from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{luciaToken}}
+Accept: application/pdf
+
+### 39. Representacion no disponible para el estado de cuenta -> 406 Not Acceptable
+GET {{baseUrl}}/api/v1/accounts/2/statement?from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{luciaToken}}
+Accept: image/png

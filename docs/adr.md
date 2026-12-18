@@ -19,6 +19,7 @@ Sesión del 3 de diciembre de 2026
 | [0008](#adr-0008--propiedad-de-datos-por-módulo) | Propiedad de datos por módulo: `accounts` referencia al titular por id | Propuesto |
 | [0009](#adr-0009--comunicación-entre-módulos-por-api-pública-y-eventos-después-del-commit) | Comunicación entre módulos por API pública y eventos después del commit | Propuesto |
 | [0010](#adr-0010--versión-de-la-api-en-el-segmento-de-ruta) | Versión de la API en el segmento de ruta (`/api/v1`) | Propuesto |
+| [0011](#adr-0011--estado-de-cuenta-en-pdf-por-negociación-de-contenido-con-openpdf) | Estado de cuenta en PDF por negociación de contenido, con OpenPDF | Propuesto |
 
 ---
 
@@ -202,6 +203,22 @@ Sesión del 3 de diciembre de 2026
 
 ---
 
+## ADR-0011 — Estado de cuenta en PDF por negociación de contenido, con OpenPDF
+
+**Fecha:** 2026-12-18
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Los clientes piden el estado de cuenta para imprimirlo o adjuntarlo. Los datos son los mismos que ya entrega el JSON; cambia la forma. La biblioteca de PDF trae una licencia que también se distribuye con la imagen de la API. |
+| Alternativas | Ruta: (a) ruta aparte (`/statement.pdf`); (b) la misma ruta con negociación por `Accept`. Biblioteca: (c) iText 9 (AGPL: obliga a publicar el código del servicio); (d) Apache PDFBox (Apache 2.0, de bajo nivel); (e) OpenHTMLtoPDF con plantillas HTML (LGPL); (f) OpenPDF (LGPL/MPL, documento construido desde código). |
+| Decisión | (b) y (f). Dos métodos en `AccountStatementEndpoint` con la misma ruta y distinto `produces`; el caso de uso no cambia. `AccountStatementPdfRenderer` (en `statement/http`, porque es presentación) arma el documento con OpenPDF. |
+| Consecuencias positivas | Un recurso, varias representaciones: el contrato de datos y las reglas de acceso son los mismos. El renderizador se prueba leyendo el texto del PDF. Licencia compatible con un servicio cerrado. |
+| Consecuencias negativas | El diseño del documento está en código Java: cambiar el formato requiere recompilar. El PDF se genera en memoria (adecuado para estados de cuenta de pocas páginas). OpenPDF 4.x exige Java 25. |
+| Revisión | Si el diseño lo debe mantener alguien que no programa: plantillas HTML con OpenHTMLtoPDF. Si los reportes crecen: generarlos en segundo plano y guardarlos en el almacenamiento S3. |
+
+---
+
 ## Decisiones que no requieren un ADR
 
 No toda decisión es arquitectónica. Estas se tomaron en el código, pero se documentan mejor en el propio código o en la guía, porque su impacto es local y fácil de revertir:
@@ -224,6 +241,7 @@ No toda decisión es arquitectónica. Estas se tomaron en el código, pero se do
 - Spring Framework — Exceptions en Web MVC: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html
 - Spring Framework — API Versioning: https://docs.spring.io/spring-framework/reference/web/webmvc-versioning.html
 - OWASP. *File Upload Cheat Sheet*: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+- OpenPDF: https://github.com/LibrePDF/OpenPDF
 
 **Propuesta didáctica**
 

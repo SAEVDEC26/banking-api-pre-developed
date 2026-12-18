@@ -385,6 +385,8 @@ paths:
       description: |
         Movimientos de la cuenta entre `from` y `to` (ambos incluidos, días en la zona horaria del banco,
         America/Guatemala), ordenados por fecha. Lista vacía si no hay movimientos en el rango.
+        Negociación de contenido: con `Accept: application/pdf` responde el mismo estado de cuenta en PDF
+        (`Content-Disposition: inline`); sin `Accept` o con `application/json`, en JSON. Otro tipo: 406.
       parameters:
         - name: id
           in: path
@@ -414,6 +416,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountStatement'
+            application/pdf:
+              schema:
+                contentMediaType: application/pdf
         '400':
           description: Fecha faltante o inválida, o `from` posterior a `to`.
           content:

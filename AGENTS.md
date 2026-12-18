@@ -88,6 +88,9 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
     version = "1")`. Las versiones soportadas se declaran en `shared/ApiVersioningConfig`; Actuator y la
     documentación OpenAPI no llevan versión.
 
+24. Un recurso con varias representaciones (JSON y PDF) usa la misma ruta y negocia con `Accept`
+    (`produces`); el caso de uso no cambia y el renderizador vive en la capa `http` del slice.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar
