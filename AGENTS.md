@@ -79,6 +79,11 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
     `@TransactionalEventListener` (después del commit); si el suscriptor escribe en la base, usa
     `@Transactional(propagation = REQUIRES_NEW)`. Un fallo del suscriptor no revierte la operación original.
 
+22. Las reglas de límites (dominio puro, núcleo del caso de uso sin HTTP ni adaptadores, slices
+    independientes, acceso entre módulos solo por `core/moduleapi`, módulos sin ciclos, núcleo de `shared`
+    sin módulos y prefijo `I` en los contratos) se comprueban en `ArchitectureTest` (ArchUnit). Si una
+    regla cambia, cambian juntas la regla escrita aquí y la prueba.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar
