@@ -5,14 +5,18 @@ VALUES ('Lucía Méndez', 'lucia.mendez@example.com'),
        ('Carlos Pérez', 'carlos.perez@example.com')
 ON CONFLICT (email) DO NOTHING;
 
-INSERT INTO accounts (customer_id, account_type, balance)
-SELECT c.id, d.account_type, d.balance
-FROM (VALUES ('lucia.mendez@example.com', 'SAVINGS',  1500.00),
-             ('lucia.mendez@example.com', 'CHECKING',  250.00),
-             ('carlos.perez@example.com', 'SAVINGS',   500.00)) AS d (email, account_type, balance)
+-- ORDER BY d.n: en una base nueva los ids quedan fijos (Lucía: 1 monetaria y 2 de ahorro, en GTQ;
+-- Carlos: 3 de ahorro en GTQ y 4 monetaria en USD).
+INSERT INTO accounts (customer_id, account_type, balance, currency)
+SELECT c.id, d.account_type, d.balance, d.currency
+FROM (VALUES (1, 'lucia.mendez@example.com', 'CHECKING',  250.00, 'GTQ'),
+             (2, 'lucia.mendez@example.com', 'SAVINGS',  1500.00, 'GTQ'),
+             (3, 'carlos.perez@example.com', 'SAVINGS',   500.00, 'GTQ'),
+             (4, 'carlos.perez@example.com', 'CHECKING',  100.00, 'USD')) AS d (n, email, account_type, balance, currency)
 JOIN customers c ON c.email = d.email
 WHERE NOT EXISTS (SELECT 1 FROM accounts a
-                  WHERE a.customer_id = c.id AND a.account_type = d.account_type);
+                  WHERE a.customer_id = c.id AND a.account_type = d.account_type)
+ORDER BY d.n;
 
 -- Usuarios ficticios (contraseña de demostración: Demo#2026). Solo el hash BCrypt queda en la base.
 INSERT INTO app_users (username, password_hash, role, customer_id)

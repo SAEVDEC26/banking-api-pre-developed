@@ -20,6 +20,7 @@ Sesión del 3 de diciembre de 2026
 | [0009](#adr-0009--comunicación-entre-módulos-por-api-pública-y-eventos-después-del-commit) | Comunicación entre módulos por API pública y eventos después del commit | Propuesto |
 | [0010](#adr-0010--versión-de-la-api-en-el-segmento-de-ruta) | Versión de la API en el segmento de ruta (`/api/v1`) | Propuesto |
 | [0011](#adr-0011--estado-de-cuenta-en-pdf-por-negociación-de-contenido-con-openpdf) | Estado de cuenta en PDF por negociación de contenido, con OpenPDF | Propuesto |
+| [0012](#adr-0012--tipo-de-cambio-de-un-servicio-externo-consultado-fuera-de-la-transacción) | Tipo de cambio de un servicio externo, consultado fuera de la transacción | Propuesto |
 
 ---
 
@@ -216,6 +217,22 @@ Sesión del 3 de diciembre de 2026
 | Consecuencias positivas | Un recurso, varias representaciones: el contrato de datos y las reglas de acceso son los mismos. El renderizador se prueba leyendo el texto del PDF. Licencia compatible con un servicio cerrado. |
 | Consecuencias negativas | El diseño del documento está en código Java: cambiar el formato requiere recompilar. El PDF se genera en memoria (adecuado para estados de cuenta de pocas páginas). OpenPDF 4.x exige Java 25. |
 | Revisión | Si el diseño lo debe mantener alguien que no programa: plantillas HTML con OpenHTMLtoPDF. Si los reportes crecen: generarlos en segundo plano y guardarlos en el almacenamiento S3. |
+
+---
+
+## ADR-0012 — Tipo de cambio de un servicio externo, consultado fuera de la transacción
+
+**Fecha:** 2026-12-18
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Las cuentas pueden estar en GTQ o en USD. Una transferencia entre monedas necesita el tipo de cambio del día, que el banco no calcula: lo publica una fuente externa. Esa fuente puede tardar o fallar, y la API no debe quedar bloqueada ni dejar transferencias a medias. |
+| Alternativas | (a) Tasa fija en la configuración. (b) Tabla de tasas cargada a mano. (c) Consulta HTTP a un proveedor (Frankfurter, API pública sin clave) en cada transferencia entre monedas. (d) Proceso programado que copia las tasas a la base. |
+| Decisión | (c). Puerto `IExchangeRateProvider` en el slice `transfer`; adaptador `FrankfurterExchangeRateAdapter` con `RestClient` y tiempos máximos de conexión y lectura configurables (`banking.exchange-rate.*`). La consulta se hace **antes** de abrir la transacción (`TransactionOperations`), para no retener una conexión de la base mientras se espera la respuesta. Cualquier falla del proveedor se traduce a `ExchangeRateUnavailableException` → 503 con Problem Details, sin movimientos. La conversión y el redondeo (HALF_EVEN, a centavos) viven en el value object `ExchangeRate`; la tasa aplicada se guarda en cada movimiento. |
+| Consecuencias positivas | El caso de uso no conoce HTTP y se prueba con un proveedor falso; el adaptador se prueba contra WireMock (respuesta válida, demora y error 500). Un proveedor lento no agota el pool de conexiones de la base. Cambiar de proveedor solo cambia el adaptador. |
+| Consecuencias negativas | Las transferencias entre monedas dependen de la disponibilidad del proveedor. Entre la lectura de la tasa y la escritura pasan milisegundos: la tasa es la «vigente al iniciar». Sin reintentos ni caché todavía. Requiere internet: la imagen Docker de Frankfurter se descartó porque, al crearse, descarga el histórico de tasas y en una prueba el quetzal no apareció en 50 minutos. |
+| Revisión | Si el proveedor falla seguido: caché con vigencia corta, reintentos con espera o *circuit breaker* (Resilience4j). |
 
 ---
 

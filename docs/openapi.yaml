@@ -446,6 +446,8 @@ paths:
       description: |
         Debita la cuenta de origen, acredita la de destino y registra dos movimientos con el mismo
         `transferId`, todo en una transacción. Si la regla de fondos falla, no cambia nada.
+        Si las cuentas tienen monedas distintas, consulta el tipo de cambio vigente (Frankfurter) antes
+        de la transacción y acredita el monto convertido, redondeado a centavos (HALF_EVEN).
       requestBody:
         required: true
         content:
@@ -492,6 +494,18 @@ paths:
                 title: Regla de negocio incumplida
                 status: 422
                 detail: Fondos insuficientes en la cuenta de origen
+                instance: /api/v1/transfers
+        '503':
+          description: El servicio de tipo de cambio no respondió a tiempo o falló. No se realizó la transferencia.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://banking.example/problems/service-unavailable
+                title: Servicio externo no disponible
+                status: 503
+                detail: No se pudo obtener el tipo de cambio; la transferencia no se realizó. Intente más tarde
                 instance: /api/v1/transfers
 
 components:
@@ -562,7 +576,7 @@ components:
               - $ref: '#/components/schemas/Problem'
           examples:
             noNumerico:
-              summary: GET /api/customers/abc
+              summary: GET /api/v1/customers/abc
               value:
                 type: https://banking.example/problems/invalid-parameter
                 title: Parámetro inválido
@@ -570,7 +584,7 @@ components:
                 detail: El parámetro 'id' no tiene un valor válido
                 instance: /api/v1/customers/abc
             noPositivo:
-              summary: GET /api/customers/-1
+              summary: GET /api/v1/customers/-1
               value:
                 type: https://banking.example/problems/validation
                 title: Datos de entrada inválidos
@@ -685,6 +699,11 @@ components:
       enum: [CHECKING, SAVINGS]
       description: '`CHECKING`: cuenta monetaria. `SAVINGS`: cuenta de ahorro.'
 
+    Currency:
+      type: string
+      enum: [GTQ, USD]
+      description: Código ISO 4217 de la moneda de la cuenta.
+
     OpenAccountRequest:
       type: object
       required: [customerId, type]
@@ -695,6 +714,9 @@ components:
           minimum: 1
         type:
           $ref: '#/components/schemas/AccountType'
+        currency:
+          $ref: '#/components/schemas/Currency'
+          description: Opcional; si se omite, la cuenta se abre en GTQ.
 
     ProfileWithAccountsResponse:
       type: object
@@ -716,7 +738,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, type, balance]
+            required: [id, type, balance, currency]
             properties:
               id:
                 type: integer
@@ -726,10 +748,12 @@ components:
               balance:
                 type: number
                 format: decimal
+              currency:
+                $ref: '#/components/schemas/Currency'
 
     AccountResponse:
       type: object
-      required: [id, customerId, type, balance]
+      required: [id, customerId, type, balance, currency]
       properties:
         id:
           type: integer
@@ -745,6 +769,8 @@ components:
           multipleOf: 0.01
           description: Saldo con dos decimales; 0.00 al abrir la cuenta.
           example: 0.00
+        currency:
+          $ref: '#/components/schemas/Currency'
 
     TransferRequest:
       type: object
@@ -767,7 +793,8 @@ components:
 
     TransferResponse:
       type: object
-      required: [transferId, sourceAccountId, sourceBalance, targetAccountId, targetBalance, amount, occurredAt]
+      required: [transferId, sourceAccountId, sourceBalance, targetAccountId, targetBalance, amount, currency,
+        creditedAmount, creditedCurrency, occurredAt]
       properties:
         transferId:
           type: string
@@ -787,6 +814,19 @@ components:
         amount:
           type: number
           format: decimal
+          description: Monto debitado, en la moneda de la cuenta de origen.
+        currency:
+          $ref: '#/components/schemas/Currency'
+        creditedAmount:
+          type: number
+          format: decimal
+          description: Monto acreditado, en la moneda de la cuenta de destino.
+        creditedCurrency:
+          $ref: '#/components/schemas/Currency'
+        exchangeRate:
+          type: [number, 'null']
+          format: decimal
+          description: Tasa aplicada; null si las dos cuentas tienen la misma moneda.
         occurredAt:
           type: string
           format: date-time

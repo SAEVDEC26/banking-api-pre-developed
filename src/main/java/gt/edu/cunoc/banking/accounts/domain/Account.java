@@ -1,15 +1,15 @@
 package gt.edu.cunoc.banking.accounts.domain;
 
 // Raíz del agregado: protege la invariante «el saldo nunca es negativo».
-// Conoce al cliente solo por su id.
+// Conoce al cliente solo por su id. La moneda de la cuenta es la de su saldo.
 public class Account {
     private final Long id;
     private final Long customerId;
     private final AccountType type;
     private Money balance;
 
-    public Account(Long customerId, AccountType type) {
-        this(null, customerId, type, Money.ZERO);
+    public Account(Long customerId, AccountType type, Currency currency) {
+        this(null, customerId, type, Money.zero(currency));
     }
 
     public Account(Long id, Long customerId, AccountType type, Money balance) {
@@ -21,7 +21,7 @@ public class Account {
 
     public void deposit(Money amount) {
         requirePositive(amount);
-        balance = balance.plus(amount);
+        balance = balance.plus(amount);   // Money rechaza otra moneda
     }
 
     public void withdraw(Money amount) {
@@ -36,6 +36,7 @@ public class Account {
     public Long getCustomerId() { return customerId; }
     public AccountType getType() { return type; }
     public Money getBalance() { return balance; }
+    public Currency getCurrency() { return balance.currency(); }
 
     private static void requirePositive(Money amount) {
         if (!amount.isPositive()) {

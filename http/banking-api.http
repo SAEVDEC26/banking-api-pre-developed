@@ -17,7 +17,7 @@ Content-Type: application/json
 
 > {% client.global.set("luciaToken", response.body.accessToken); %}
 
-### 0c. Iniciar sesion como cliente Carlos (dueno de la cuenta 3) -> 200
+### 0c. Iniciar sesion como cliente Carlos (dueno de las cuentas 3 en GTQ y 4 en USD) -> 200
 POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
@@ -272,3 +272,28 @@ Accept: application/pdf
 GET {{baseUrl}}/api/v1/accounts/2/statement?from=2026-12-01&to=2026-12-31
 Authorization: Bearer {{luciaToken}}
 Accept: image/png
+
+### 40. Abrir cuenta en dolares -> 201 con currency USD (sin currency se abre en GTQ)
+POST {{baseUrl}}/api/v1/accounts
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{"customerId": 2, "type": "CHECKING", "currency": "USD"}
+
+### 41. Transferir entre monedas: cuenta 2 (GTQ, Lucia) -> cuenta 4 (USD, Carlos)
+# 201 con amount/currency (debitado), creditedAmount/creditedCurrency (acreditado) y exchangeRate.
+POST {{baseUrl}}/api/v1/transfers
+Authorization: Bearer {{luciaToken}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 4, "amount": 50.00}
+
+### 42. Igual que la 41 con el proveedor inalcanzable -> 503 Problem Details (service-unavailable)
+# y los saldos no cambian. Para simularlo, recrear la API con una URL que no responde:
+#   $env:EXCHANGE_RATE_URL='http://127.0.0.1:9'; docker compose up -d api
+# y para volver: Remove-Item Env:EXCHANGE_RATE_URL; docker compose up -d api
+POST {{baseUrl}}/api/v1/transfers
+Authorization: Bearer {{luciaToken}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 4, "amount": 50.00}

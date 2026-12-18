@@ -60,6 +60,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return at(request, problem(HttpStatus.UNAUTHORIZED, "unauthorized", "No autenticado", ex.getMessage()));
     }
 
+    // Un servicio externo no respondió a tiempo o falló: 503, la operación no se hizo y se puede reintentar.
+    @ExceptionHandler(ExternalServiceUnavailableException.class)
+    ProblemDetail externalServiceUnavailable(ExternalServiceUnavailableException ex, HttpServletRequest request) {
+        return at(request, problem(HttpStatus.SERVICE_UNAVAILABLE, "service-unavailable",
+            "Servicio externo no disponible", ex.getMessage()));
+    }
+
     // Llega desde ProblemDetailsSecurityHandler: falta el token, venció o la firma no coincide.
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ProblemDetail> unauthenticated(AuthenticationException ex, HttpServletRequest request) {

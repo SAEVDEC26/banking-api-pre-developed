@@ -1,4 +1,5 @@
 # Sistema completo para desarrollo: API (imagen de este Dockerfile), PostgreSQL y Mailpit.
+# El tipo de cambio se consulta a la API pública de Frankfurter (https://frankfurter.dev): requiere internet.
 # Las credenciales y la clave JWT se leen de .env (no se versiona; ver .env.example).
 #   docker compose up --build -d      docker compose ps      docker compose logs api
 services:
@@ -14,6 +15,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: 1025
+      EXCHANGE_RATE_URL: ${EXCHANGE_RATE_URL:-https://api.frankfurter.dev}   # tipo de cambio: API pública
     depends_on:                         # ordena el arranque; no reemplaza la readiness
       postgres:
         condition: service_healthy

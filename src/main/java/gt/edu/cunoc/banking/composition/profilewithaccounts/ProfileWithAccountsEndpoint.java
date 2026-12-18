@@ -30,7 +30,7 @@ class ProfileWithAccountsEndpoint {
     private record CustomerResponse(Long id, String name, String email) {
     }
 
-    private record AccountResponse(Long id, String type, BigDecimal balance) {
+    private record AccountResponse(Long id, String type, BigDecimal balance, String currency) {
     }
 
     private static final class ProfileWithAccountsWebMapper {
@@ -48,7 +48,7 @@ class ProfileWithAccountsEndpoint {
         }
 
         private static AccountResponse toResponse(AccountSummary a) {
-            return new AccountResponse(a.id(), a.type(), a.balance());
+            return new AccountResponse(a.id(), a.type(), a.balance(), a.currency());
         }
     }
 }

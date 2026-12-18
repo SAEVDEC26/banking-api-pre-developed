@@ -1,6 +1,7 @@
 package gt.edu.cunoc.banking.accounts.usecases.open.http;
 
 import gt.edu.cunoc.banking.accounts.domain.AccountType;
+import gt.edu.cunoc.banking.accounts.domain.Currency;
 import gt.edu.cunoc.banking.accounts.usecases.open.core.OpenAccountCommand;
 import gt.edu.cunoc.banking.accounts.usecases.open.core.OpenAccountResult;
 import gt.edu.cunoc.banking.accounts.usecases.open.core.OpenAccountUseCase;
@@ -36,23 +37,27 @@ class OpenAccountEndpoint {
         Long customerId,
 
         @NotNull(message = "El tipo de cuenta es obligatorio")
-        AccountType type
+        AccountType type,
+
+        Currency currency   // opcional: GTQ si se omite
     ) {
     }
 
-    private record OpenAccountResponse(Long id, Long customerId, AccountType type, BigDecimal balance) {
+    private record OpenAccountResponse(Long id, Long customerId, AccountType type, BigDecimal balance,
+            Currency currency) {
     }
 
     private static final class OpenAccountWebMapper {
         private OpenAccountWebMapper() { }
 
         static OpenAccountCommand toCommand(OpenAccountRequest request) {
-            return new OpenAccountCommand(request.customerId(), request.type());
+            return new OpenAccountCommand(request.customerId(), request.type(),
+                request.currency() == null ? Currency.GTQ : request.currency());
         }
 
         static OpenAccountResponse toResponse(OpenAccountResult result) {
             return new OpenAccountResponse(result.id(), result.customerId(),
-                result.type(), result.balance());
+                result.type(), result.balance(), result.currency());
         }
     }
 }

@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.accounts.usecases.transfer.http;
 
+import gt.edu.cunoc.banking.accounts.domain.Currency;
 import gt.edu.cunoc.banking.accounts.usecases.transfer.core.TransferCommand;
 import gt.edu.cunoc.banking.accounts.usecases.transfer.core.TransferResult;
 import gt.edu.cunoc.banking.accounts.usecases.transfer.core.TransferUseCase;
@@ -67,7 +68,8 @@ class TransferEndpoint {
     }
 
     private record TransferResponse(UUID transferId, Long sourceAccountId, BigDecimal sourceBalance,
-            Long targetAccountId, BigDecimal targetBalance, BigDecimal amount, Instant occurredAt) {
+            Long targetAccountId, BigDecimal targetBalance, BigDecimal amount, Currency currency,
+            BigDecimal creditedAmount, Currency creditedCurrency, BigDecimal exchangeRate, Instant occurredAt) {
     }
 
     private static final class TransferWebMapper {
@@ -80,7 +82,8 @@ class TransferEndpoint {
 
         static TransferResponse toResponse(TransferResult result) {
             return new TransferResponse(result.transferId(), result.sourceAccountId(), result.sourceBalance(),
-                result.targetAccountId(), result.targetBalance(), result.amount(), result.occurredAt());
+                result.targetAccountId(), result.targetBalance(), result.amount(), result.currency(),
+                result.creditedAmount(), result.creditedCurrency(), result.exchangeRate(), result.occurredAt());
         }
     }
 }

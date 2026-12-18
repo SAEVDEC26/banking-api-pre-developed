@@ -23,7 +23,7 @@ class DatabaseConstraintsIT {
     @Test
     void flywayAppliesEveryMigrationOnPostgres() {
         assertThat(jdbc.sql("SELECT MAX(version) FROM flyway_schema_history WHERE success")
-            .query(String.class).single()).isEqualTo("6");
+            .query(String.class).single()).isEqualTo("7");
     }
 
     @Test
@@ -35,6 +35,18 @@ class DatabaseConstraintsIT {
                 """).param("customer", customer).update())
             .isInstanceOf(DataIntegrityViolationException.class)
             .hasMessageContaining("ck_accounts_balance");
+    }
+
+    @Test
+    void rejectsUnknownCurrency() {
+        long customer = insertCustomer("moneda.desconocida@example.test");
+
+        assertThatThrownBy(() -> jdbc.sql("""
+                INSERT INTO accounts (customer_id, account_type, balance, currency)
+                VALUES (:customer, 'SAVINGS', 0, 'EUR')
+                """).param("customer", customer).update())
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .hasMessageContaining("ck_accounts_currency");
     }
 
     @Test

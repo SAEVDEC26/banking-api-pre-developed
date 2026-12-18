@@ -24,8 +24,8 @@ public class OpenAccountUseCase {
             throw new CustomerNotFoundException("Cliente no encontrado");
         }
 
-        Account saved = accounts.save(new Account(command.customerId(), command.type()));
+        Account saved = accounts.save(new Account(command.customerId(), command.type(), command.currency()));
         return new OpenAccountResult(saved.getId(), saved.getCustomerId(),
-            saved.getType(), saved.getBalance().amount());
+            saved.getType(), saved.getBalance().amount(), saved.getCurrency());
     }
 }

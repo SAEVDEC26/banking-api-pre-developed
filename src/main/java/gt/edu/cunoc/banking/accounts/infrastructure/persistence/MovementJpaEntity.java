@@ -34,18 +34,23 @@ class MovementJpaEntity {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
+    // Tasa aplicada en una transferencia entre monedas; null si fue en la misma moneda.
+    @Column(name = "exchange_rate", precision = 19, scale = 6)
+    private BigDecimal exchangeRate;
+
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 
     protected MovementJpaEntity() { }
 
     public MovementJpaEntity(Long id, UUID transferId, Long accountId, MovementType type,
-            BigDecimal amount, Instant occurredAt) {
+            BigDecimal amount, BigDecimal exchangeRate, Instant occurredAt) {
         this.id = id;
         this.transferId = transferId;
         this.accountId = accountId;
         this.type = type;
         this.amount = amount;
+        this.exchangeRate = exchangeRate;
         this.occurredAt = occurredAt;
     }
 
@@ -54,5 +59,6 @@ class MovementJpaEntity {
     public Long getAccountId() { return accountId; }
     public MovementType getType() { return type; }
     public BigDecimal getAmount() { return amount; }
+    public BigDecimal getExchangeRate() { return exchangeRate; }
     public Instant getOccurredAt() { return occurredAt; }
 }

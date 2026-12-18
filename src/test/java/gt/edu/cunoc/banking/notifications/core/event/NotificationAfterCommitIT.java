@@ -3,6 +3,7 @@ package gt.edu.cunoc.banking.notifications.core.event;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gt.edu.cunoc.banking.accounts.domain.AccountType;
+import gt.edu.cunoc.banking.accounts.domain.Currency;
 import gt.edu.cunoc.banking.accounts.usecases.open.core.OpenAccountCommand;
 import gt.edu.cunoc.banking.accounts.usecases.open.core.OpenAccountUseCase;
 import gt.edu.cunoc.banking.accounts.usecases.transfer.core.TransferCommand;
@@ -75,7 +76,7 @@ class NotificationAfterCommitIT {
 
     private long accountWithBalance(String name, String email, String balance) {
         Long customerId = createCustomer.execute(new CreateCustomerCommand(name, email)).id();
-        Long accountId = openAccount.execute(new OpenAccountCommand(customerId, AccountType.SAVINGS)).id();
+        Long accountId = openAccount.execute(new OpenAccountCommand(customerId, AccountType.SAVINGS, Currency.GTQ)).id();
         jdbc.sql("UPDATE accounts SET balance = :balance WHERE id = :id")
             .param("balance", new BigDecimal(balance)).param("id", accountId).update();
         return accountId;

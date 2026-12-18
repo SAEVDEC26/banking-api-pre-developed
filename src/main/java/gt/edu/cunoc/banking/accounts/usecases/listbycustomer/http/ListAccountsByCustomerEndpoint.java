@@ -2,6 +2,7 @@ package gt.edu.cunoc.banking.accounts.usecases.listbycustomer.http;
 
 import gt.edu.cunoc.banking.accounts.core.readmodel.AccountDetails;
 import gt.edu.cunoc.banking.accounts.domain.AccountType;
+import gt.edu.cunoc.banking.accounts.domain.Currency;
 import gt.edu.cunoc.banking.accounts.usecases.listbycustomer.core.ListAccountsByCustomerQuery;
 import gt.edu.cunoc.banking.accounts.usecases.listbycustomer.core.ListAccountsByCustomerUseCase;
 import jakarta.validation.constraints.Positive;
@@ -26,7 +27,7 @@ class ListAccountsByCustomerEndpoint {
     }
 
     private record ListAccountsByCustomerResponse(
-        Long id, Long customerId, AccountType type, BigDecimal balance
+        Long id, Long customerId, AccountType type, BigDecimal balance, Currency currency
     ) {
     }
 
@@ -39,7 +40,8 @@ class ListAccountsByCustomerEndpoint {
 
         static List<ListAccountsByCustomerResponse> toResponse(List<AccountDetails> accounts) {
             return accounts.stream()
-                .map(a -> new ListAccountsByCustomerResponse(a.id(), a.customerId(), a.type(), a.balance()))
+                .map(a -> new ListAccountsByCustomerResponse(a.id(), a.customerId(), a.type(), a.balance(),
+                    a.currency()))
                 .toList();
         }
     }

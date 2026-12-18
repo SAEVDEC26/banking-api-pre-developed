@@ -37,7 +37,7 @@ class NotificationListeners {
     void on(TransferCompleted event) {
         String to = customers.findSummaryById(event.holderId()).orElseThrow().email();
         notify(to, "TRANSFERENCIA", "Transferencia realizada",
-            "Transferencia de " + event.amount() + " desde la cuenta " + event.sourceAccountId()
+            "Transferencia de " + event.amount() + " " + event.currency() + " desde la cuenta " + event.sourceAccountId()
                 + " hacia la cuenta " + event.targetAccountId() + ".");
     }
 

@@ -63,7 +63,9 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
     ya aplicada. `spring.jpa.hibernate.ddl-auto=validate`. El SQL de las migraciones debe funcionar en
     PostgreSQL y en H2 en modo PostgreSQL.
 15. El límite transaccional es el método `execute` del UseCase que escribe (`@Transactional`); los
-    adaptadores no deciden la transacción de un caso de uso.
+    adaptadores no deciden la transacción de un caso de uso. Si el caso de uso llama a un servicio externo
+    (HTTP), la llamada va antes y fuera de la transacción, y la escritura se delimita con
+    `TransactionOperations` (ejemplo: `TransferUseCase`).
 16. Las consultas de lectura con SQL propio usan `JdbcClient` en un adaptador de `infrastructure/persistence`,
     con parámetros con nombre; nunca se concatenan valores en el SQL.
 17. Las credenciales no se versionan: llegan por variables de entorno o por `.env` (ignorado por Git);
@@ -90,6 +92,10 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 
 24. Un recurso con varias representaciones (JSON y PDF) usa la misma ruta y negocia con `Accept`
     (`produces`); el caso de uso no cambia y el renderizador vive en la capa `http` del slice.
+
+25. Un adaptador HTTP de salida (`infrastructure/<proveedor>`) usa `RestClient` con tiempos máximos de
+    conexión y lectura en propiedades, y traduce toda falla técnica a una excepción de aplicación que
+    hereda de `ExternalServiceUnavailableException` (503). Se prueba contra WireMock, no contra el servicio real.
 
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
