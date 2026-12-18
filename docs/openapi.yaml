@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Banking API
-  version: 0.5.0
+  version: 1.0.0
   summary: API del sistema de banca en línea (curso Software Avanzado).
   description: |
     API REST didáctica construida con Java 25 y Spring Boot 4 (slices REPR, puertos y adaptadores, JPA y H2 en memoria).
@@ -14,6 +14,9 @@ info:
     - Todos los errores se devuelven como Problem Details (RFC 9457) con el tipo de medio
       `application/problem+json`: esquema `Problem`, y `ValidationProblem` (con la extensión `errors`) cuando
       falla la validación de forma.
+    - Cambio incompatible en 1.0.0: todas las rutas de negocio llevan la versión en el segmento de ruta
+      (`/api/v1/...`). Las rutas sin versión (`/api/customers`) responden 404 y una versión no soportada
+      (`/api/v2/...`), 400. Actuator y la documentación quedan sin versión.
     - Cambio incompatible en 0.2.0: los cuerpos de error `{"error": "..."}` de 0.0.1 se reemplazaron por
       Problem Details.
 servers:
@@ -34,7 +37,7 @@ tags:
     description: Consultas que unen lo que publican varios módulos; no pertenecen a ninguno.
 
 paths:
-  /api/status:
+  /api/v1/status:
     get:
       tags: [Estado]
       operationId: getStatus
@@ -47,7 +50,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Status'
 
-  /api/customers:
+  /api/v1/customers:
     get:
       tags: [Clientes]
       operationId: listCustomers
@@ -108,7 +111,7 @@ paths:
                 title: Datos de entrada inválidos
                 status: 400
                 detail: La petición tiene campos inválidos
-                instance: /api/customers
+                instance: /api/v1/customers
                 errors:
                   - field: size
                     message: El tamaño de página debe ser como máximo 100
@@ -136,7 +139,7 @@ paths:
               description: Ruta del cliente creado.
               schema:
                 type: string
-                example: /api/customers/1
+                example: /api/v1/customers/1
           content:
             application/json:
               schema:
@@ -151,7 +154,7 @@ paths:
         '409':
           $ref: '#/components/responses/CustomerConflict'
 
-  /api/customers/{id}:
+  /api/v1/customers/{id}:
     parameters:
       - $ref: '#/components/parameters/CustomerId'
     get:
@@ -203,7 +206,7 @@ paths:
         '409':
           $ref: '#/components/responses/CustomerConflict'
 
-  /api/customers/{id}/photo:
+  /api/v1/customers/{id}/photo:
     parameters:
       - $ref: '#/components/parameters/CustomerId'
     post:
@@ -254,7 +257,7 @@ paths:
                     title: Entrada inválida
                     status: 400
                     detail: Solo se aceptan PNG y JPEG
-                    instance: /api/customers/1/photo
+                    instance: /api/v1/customers/1/photo
                 archivoVacio:
                   summary: Archivo vacío
                   value:
@@ -262,7 +265,7 @@ paths:
                     title: Entrada inválida
                     status: 400
                     detail: Imagen vacia o superior a 2 MB
-                    instance: /api/customers/1/photo
+                    instance: /api/v1/customers/1/photo
         '404':
           $ref: '#/components/responses/CustomerNotFound'
         '413':
@@ -272,7 +275,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
-  /api/customers/{id}/accounts:
+  /api/v1/customers/{id}/accounts:
     parameters:
       - $ref: '#/components/parameters/CustomerId'
     get:
@@ -294,7 +297,7 @@ paths:
         '404':
           $ref: '#/components/responses/CustomerNotFound'
 
-  /api/customers/{id}/profile-with-accounts:
+  /api/v1/customers/{id}/profile-with-accounts:
     parameters:
       - $ref: '#/components/parameters/CustomerId'
     get:
@@ -314,7 +317,7 @@ paths:
         '404':
           $ref: '#/components/responses/CustomerNotFound'
 
-  /api/accounts:
+  /api/v1/accounts:
     post:
       tags: [Cuentas]
       operationId: openAccount
@@ -359,7 +362,7 @@ paths:
                     title: Datos de entrada inválidos
                     status: 400
                     detail: La petición tiene campos inválidos
-                    instance: /api/accounts
+                    instance: /api/v1/accounts
                     errors:
                       - field: type
                         message: El tipo de cuenta es obligatorio
@@ -370,11 +373,11 @@ paths:
                     title: Cuerpo de la petición inválido
                     status: 400
                     detail: El cuerpo no es un JSON válido o contiene valores no permitidos
-                    instance: /api/accounts
+                    instance: /api/v1/accounts
         '404':
           $ref: '#/components/responses/CustomerNotFound'
 
-  /api/accounts/{id}/statement:
+  /api/v1/accounts/{id}/statement:
     get:
       tags: [Cuentas]
       operationId: accountStatement
@@ -422,7 +425,7 @@ paths:
                 title: Entrada inválida
                 status: 400
                 detail: La fecha inicial no puede ser posterior a la fecha final
-                instance: /api/accounts/2/statement
+                instance: /api/v1/accounts/2/statement
         '404':
           description: La cuenta no existe.
           content:
@@ -430,7 +433,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
-  /api/transfers:
+  /api/v1/transfers:
     post:
       tags: [Cuentas]
       operationId: transfer
@@ -472,7 +475,7 @@ paths:
                 title: Recurso no encontrado
                 status: 404
                 detail: Cuenta no encontrada
-                instance: /api/transfers
+                instance: /api/v1/transfers
         '422':
           description: La cuenta de origen no tiene fondos suficientes.
           content:
@@ -484,7 +487,7 @@ paths:
                 title: Regla de negocio incumplida
                 status: 422
                 detail: Fondos insuficientes en la cuenta de origen
-                instance: /api/transfers
+                instance: /api/v1/transfers
 
 components:
   parameters:
@@ -510,7 +513,7 @@ components:
             title: Recurso no encontrado
             status: 404
             detail: Cliente no encontrado
-            instance: /api/customers/999
+            instance: /api/v1/customers/999
     CustomerConflict:
       description: Ya existe un cliente con el mismo correo (después de normalizarlo).
       content:
@@ -522,7 +525,7 @@ components:
             title: Conflicto con el estado actual
             status: 409
             detail: 'El correo ya esta registrado: ana.lopez@example.com'
-            instance: /api/customers
+            instance: /api/v1/customers
     InvalidCustomer:
       description: Nombre o correo inválido (`ValidationProblem`), o cuerpo JSON mal formado (`Problem`).
       content:
@@ -536,7 +539,7 @@ components:
             title: Datos de entrada inválidos
             status: 400
             detail: La petición tiene campos inválidos
-            instance: /api/customers
+            instance: /api/v1/customers
             errors:
               - field: name
                 message: El nombre es obligatorio
@@ -560,7 +563,7 @@ components:
                 title: Parámetro inválido
                 status: 400
                 detail: El parámetro 'id' no tiene un valor válido
-                instance: /api/customers/abc
+                instance: /api/v1/customers/abc
             noPositivo:
               summary: GET /api/customers/-1
               value:
@@ -568,7 +571,7 @@ components:
                 title: Datos de entrada inválidos
                 status: 400
                 detail: La petición tiene parámetros inválidos
-                instance: /api/customers/-1
+                instance: /api/v1/customers/-1
                 errors:
                   - field: id
                     message: El identificador debe ser positivo

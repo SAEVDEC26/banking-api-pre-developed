@@ -28,36 +28,36 @@ class RequestTracingFilterIT {
 
     @Test
     void logsMethodPathStatusAndTraceIdOfEachRequest(CapturedOutput output) throws Exception {
-        String traceId = mvc.perform(get("/api/customers/999"))
+        String traceId = mvc.perform(get("/api/v1/customers/999"))
             .andExpect(status().isNotFound())
             .andReturn().getResponse().getHeader("X-Trace-Id");
 
         assertThat(output).containsPattern(
-            "\\[" + traceId + "\\].*GET /api/customers/999 -> 404 \\(\\d+ ms\\)");
+            "\\[" + traceId + "\\].*GET /api/v1/customers/999 -> 404 \\(\\d+ ms\\)");
     }
 
     @Test
     void generatesTraceIdAndAddsItToProblemDetails() throws Exception {
-        MvcResult result = mvc.perform(get("/api/customers/999"))
+        MvcResult result = mvc.perform(get("/api/v1/customers/999"))
             .andExpect(status().isNotFound())
             .andExpect(header().string("X-Trace-Id", org.hamcrest.Matchers.matchesPattern("[0-9a-f]{32}")))
             .andReturn();
 
         String traceId = result.getResponse().getHeader("X-Trace-Id");
-        mvc.perform(get("/api/customers/999").header("X-Trace-Id", traceId))
+        mvc.perform(get("/api/v1/customers/999").header("X-Trace-Id", traceId))
             .andExpect(jsonPath("$.traceId").value(traceId));
     }
 
     @Test
     void keepsAValidIncomingTraceId() throws Exception {
-        mvc.perform(get("/api/status").header("X-Trace-Id", "caja-07-abc123"))
+        mvc.perform(get("/api/v1/status").header("X-Trace-Id", "caja-07-abc123"))
             .andExpect(status().isOk())
             .andExpect(header().string("X-Trace-Id", "caja-07-abc123"));
     }
 
     @Test
     void replacesAnUnsafeIncomingTraceId() throws Exception {
-        mvc.perform(get("/api/status").header("X-Trace-Id", "id falso\\nERROR inyectado"))
+        mvc.perform(get("/api/v1/status").header("X-Trace-Id", "id falso\\nERROR inyectado"))
             .andExpect(status().isOk())
             .andExpect(header().string("X-Trace-Id", org.hamcrest.Matchers.matchesPattern("[0-9a-f]{32}")));
     }

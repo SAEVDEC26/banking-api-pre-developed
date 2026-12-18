@@ -27,7 +27,7 @@ class NotificationFailureIT {
 
     @Test
     void emailFailureDoesNotRollBackRegistrationAndIsRecorded() throws Exception {
-        mvc.perform(post("/api/customers")
+        mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "Sara Falla", "email": "sara.falla@example.test"}

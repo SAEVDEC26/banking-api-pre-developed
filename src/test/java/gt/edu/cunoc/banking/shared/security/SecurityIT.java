@@ -42,7 +42,7 @@ class SecurityIT {
             .andReturn().getResponse().getContentAsString();
         String token = JsonPath.read(body, "$.accessToken");
 
-        mvc.perform(get("/api/customers").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
             .andExpect(status().isOk());
     }
 
@@ -66,18 +66,18 @@ class SecurityIT {
 
     @Test
     void requestWithoutTokenIs401ProblemDetails() throws Exception {
-        mvc.perform(get("/api/customers"))
+        mvc.perform(get("/api/v1/customers"))
             .andExpect(status().isUnauthorized())
             .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(401))
-            .andExpect(jsonPath("$.instance").value("/api/customers"))
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers"))
             .andExpect(jsonPath("$.traceId").exists());
     }
 
     @Test
     void tamperedTokenIs401() throws Exception {
-        mvc.perform(get("/api/customers").header(HttpHeaders.AUTHORIZATION, "Bearer abc.def.ghi"))
+        mvc.perform(get("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, "Bearer abc.def.ghi"))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.type").value("https://banking.example/problems/unauthorized"));
     }
@@ -87,18 +87,18 @@ class SecurityIT {
         long own = createCustomer("duena.datos@example.com");
         long other = createCustomer("ajeno.datos@example.com");
 
-        mvc.perform(get("/api/customers/{id}", own).with(customer(own)))
+        mvc.perform(get("/api/v1/customers/{id}", own).with(customer(own)))
             .andExpect(status().isOk());
-        mvc.perform(get("/api/customers/{id}", other).with(customer(own)))
+        mvc.perform(get("/api/v1/customers/{id}", other).with(customer(own)))
             .andExpect(status().isForbidden())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://banking.example/problems/forbidden"))
-            .andExpect(jsonPath("$.instance").value("/api/customers/" + other));
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers/" + other));
     }
 
     @Test
     void customerCannotRegisterCustomers() throws Exception {
-        mvc.perform(post("/api/customers").with(customer(1L))
+        mvc.perform(post("/api/v1/customers").with(customer(1L))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "Sin Permiso", "email": "sin.permiso@example.com"}
@@ -112,7 +112,7 @@ class SecurityIT {
         long intruder = createCustomer("intruso.cuenta@example.com");
         long account = openAccount(owner);
 
-        mvc.perform(post("/api/transfers").with(customer(intruder))
+        mvc.perform(post("/api/v1/transfers").with(customer(intruder))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"sourceAccountId": %d, "targetAccountId": %d, "amount": 1.00}
@@ -122,7 +122,7 @@ class SecurityIT {
     }
 
     private org.springframework.test.web.servlet.RequestBuilder login(String username, String password) {
-        return post("/api/auth/login")
+        return post("/api/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"username": "%s", "password": "%s"}
@@ -136,7 +136,7 @@ class SecurityIT {
     }
 
     private long createCustomer(String email) throws Exception {
-        String body = mvc.perform(post("/api/customers").with(teller())
+        String body = mvc.perform(post("/api/v1/customers").with(teller())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "Cliente Seguridad", "email": "%s"}
@@ -147,7 +147,7 @@ class SecurityIT {
     }
 
     private long openAccount(long customerId) throws Exception {
-        String body = mvc.perform(post("/api/accounts").with(teller())
+        String body = mvc.perform(post("/api/v1/accounts").with(teller())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": %d, "type": "SAVINGS"}

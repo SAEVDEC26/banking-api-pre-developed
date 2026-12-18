@@ -21,7 +21,7 @@ class LoginEndpoint {
         this.useCase = useCase;
     }
 
-    @PostMapping("/api/auth/login")
+    @PostMapping(path = "/api/v{version}/auth/login", version = "1")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return LoginWebMapper.toResponse(useCase.execute(LoginWebMapper.toCommand(request)));
     }

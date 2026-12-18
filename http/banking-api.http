@@ -2,7 +2,7 @@
 
 ### 0. Iniciar sesion (perfil demo; contrasena de demostracion Demo#2026) -> 200 con accessToken
 # Guarda los tokens en variables del cliente HTTP de IntelliJ para las peticiones siguientes.
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
 {"username": "cajero", "password": "Demo#2026"}
@@ -10,7 +10,7 @@ Content-Type: application/json
 > {% client.global.set("tellerToken", response.body.accessToken); %}
 
 ### 0b. Iniciar sesion como cliente Lucia (duena de las cuentas 1 y 2) -> 200
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
 {"username": "lucia", "password": "Demo#2026"}
@@ -18,7 +18,7 @@ Content-Type: application/json
 > {% client.global.set("luciaToken", response.body.accessToken); %}
 
 ### 0c. Iniciar sesion como cliente Carlos (dueno de la cuenta 3) -> 200
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
 {"username": "carlos", "password": "Demo#2026"}
@@ -26,14 +26,14 @@ Content-Type: application/json
 > {% client.global.set("carlosToken", response.body.accessToken); %}
 
 ### 1. Estado del servicio -> 200
-GET {{baseUrl}}/api/status
+GET {{baseUrl}}/api/v1/status
 
 ### 2. Lista inicial de clientes -> 200 {content: [], page: {...}}
-GET {{baseUrl}}/api/customers
+GET {{baseUrl}}/api/v1/customers
 Authorization: Bearer {{tellerToken}}
 
 ### 3. Registrar cliente -> 201 + Location, correo normalizado
-POST {{baseUrl}}/api/customers
+POST {{baseUrl}}/api/v1/customers
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -43,11 +43,11 @@ Content-Type: application/json
 }
 
 ### 4. Consultar cliente -> 200
-GET {{baseUrl}}/api/customers/1
+GET {{baseUrl}}/api/v1/customers/1
 Authorization: Bearer {{tellerToken}}
 
 ### 5. Datos invalidos -> 400 Problem Details con errors (name y email)
-POST {{baseUrl}}/api/customers
+POST {{baseUrl}}/api/v1/customers
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -57,7 +57,7 @@ Content-Type: application/json
 }
 
 ### 6. Correo duplicado -> 409 Problem Details
-POST {{baseUrl}}/api/customers
+POST {{baseUrl}}/api/v1/customers
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -67,11 +67,11 @@ Content-Type: application/json
 }
 
 ### 7. Cliente inexistente -> 404 Problem Details
-GET {{baseUrl}}/api/customers/999
+GET {{baseUrl}}/api/v1/customers/999
 Authorization: Bearer {{tellerToken}}
 
 ### 8. Abrir cuenta de ahorro -> 201, saldo 0.00
-POST {{baseUrl}}/api/accounts
+POST {{baseUrl}}/api/v1/accounts
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -81,7 +81,7 @@ Content-Type: application/json
 }
 
 ### 9. Abrir cuenta monetaria -> 201
-POST {{baseUrl}}/api/accounts
+POST {{baseUrl}}/api/v1/accounts
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -91,7 +91,7 @@ Content-Type: application/json
 }
 
 ### 10. Cuenta sin tipo -> 400 Problem Details con errors (type)
-POST {{baseUrl}}/api/accounts
+POST {{baseUrl}}/api/v1/accounts
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -100,7 +100,7 @@ Content-Type: application/json
 }
 
 ### 11. Cuenta para cliente inexistente -> 404 Problem Details
-POST {{baseUrl}}/api/accounts
+POST {{baseUrl}}/api/v1/accounts
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -110,11 +110,11 @@ Content-Type: application/json
 }
 
 ### 12. Cuentas del cliente -> 200, dos cuentas
-GET {{baseUrl}}/api/customers/1/accounts
+GET {{baseUrl}}/api/v1/customers/1/accounts
 Authorization: Bearer {{tellerToken}}
 
 ### 13. Subir fotografia PNG -> 200, referencia mock://
-POST {{baseUrl}}/api/customers/1/photo
+POST {{baseUrl}}/api/v1/customers/1/photo
 Authorization: Bearer {{tellerToken}}
 Content-Type: multipart/form-data; boundary=FotoBoundary
 
@@ -126,7 +126,7 @@ Content-Type: image/png
 --FotoBoundary--
 
 ### 14. Archivo que no es imagen -> 400 Problem Details
-POST {{baseUrl}}/api/customers/1/photo
+POST {{baseUrl}}/api/v1/customers/1/photo
 Authorization: Bearer {{tellerToken}}
 Content-Type: multipart/form-data; boundary=FotoBoundary
 
@@ -140,7 +140,7 @@ Esto no es una imagen
 # Casos negativos: todas las respuestas de error usan Content-Type application/problem+json.
 
 ### 15. Tipo de cuenta desconocido -> 400 Problem Details (malformed-body)
-POST {{baseUrl}}/api/accounts
+POST {{baseUrl}}/api/v1/accounts
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -150,79 +150,79 @@ Content-Type: application/json
 }
 
 ### 16. Identificador no numerico -> 400 Problem Details (invalid-parameter)
-GET {{baseUrl}}/api/customers/abc
+GET {{baseUrl}}/api/v1/customers/abc
 Authorization: Bearer {{tellerToken}}
 
 ### 17. Identificador no positivo -> 400 Problem Details con errors (id)
-GET {{baseUrl}}/api/customers/-1
+GET {{baseUrl}}/api/v1/customers/-1
 Authorization: Bearer {{tellerToken}}
 
 ### 18. Representacion no disponible -> 406 Problem Details
-GET {{baseUrl}}/api/customers/1
+GET {{baseUrl}}/api/v1/customers/1
 Authorization: Bearer {{tellerToken}}
 Accept: application/xml
 
 ### 19. Tipo de contenido no soportado -> 415 Problem Details
-POST {{baseUrl}}/api/customers
+POST {{baseUrl}}/api/v1/customers
 Authorization: Bearer {{tellerToken}}
 Content-Type: text/plain
 
 Ana Lopez
 
 ### 20. Clientes filtrados, ordenados y paginados -> 200 {content, page}
-GET {{baseUrl}}/api/customers?name=ana&sort=name,asc&page=0&size=2
+GET {{baseUrl}}/api/v1/customers?name=ana&sort=name,asc&page=0&size=2
 Authorization: Bearer {{tellerToken}}
 
 ### 21. Tamano de pagina fuera de rango -> 400 Problem Details con errors (size)
-GET {{baseUrl}}/api/customers?size=500
+GET {{baseUrl}}/api/v1/customers?size=500
 Authorization: Bearer {{tellerToken}}
 
 ### 22. Orden por un campo no permitido -> 400 Problem Details con errors (sort)
-GET {{baseUrl}}/api/customers?sort=email,asc
+GET {{baseUrl}}/api/v1/customers?sort=email,asc
 Authorization: Bearer {{tellerToken}}
 
 ### 23. Transferir (cuentas 2 y 3 del perfil demo) -> 201 con saldos y transferId
-POST {{baseUrl}}/api/transfers
+POST {{baseUrl}}/api/v1/transfers
 Authorization: Bearer {{luciaToken}}
 Content-Type: application/json
 
 {"sourceAccountId": 2, "targetAccountId": 3, "amount": 100.00}
 
 ### 24. Fondos insuficientes -> 422 Problem Details (business-rule); los saldos no cambian
-POST {{baseUrl}}/api/transfers
+POST {{baseUrl}}/api/v1/transfers
 Authorization: Bearer {{carlosToken}}
 Content-Type: application/json
 
 {"sourceAccountId": 3, "targetAccountId": 1, "amount": 99999.00}
 
 ### 25. Misma cuenta y monto con tres decimales -> 400 Problem Details con errors
-POST {{baseUrl}}/api/transfers
+POST {{baseUrl}}/api/v1/transfers
 Authorization: Bearer {{luciaToken}}
 Content-Type: application/json
 
 {"sourceAccountId": 2, "targetAccountId": 2, "amount": 10.001}
 
 ### 26. Cuenta inexistente -> 404 Problem Details
-POST {{baseUrl}}/api/transfers
+POST {{baseUrl}}/api/v1/transfers
 Authorization: Bearer {{luciaToken}}
 Content-Type: application/json
 
 {"sourceAccountId": 2, "targetAccountId": 999, "amount": 10.00}
 
 ### 27. Estado de cuenta de diciembre (despues de la peticion 23) -> 200 con lineas
-GET {{baseUrl}}/api/accounts/2/statement?from=2026-12-01&to=2026-12-31
+GET {{baseUrl}}/api/v1/accounts/2/statement?from=2026-12-01&to=2026-12-31
 Authorization: Bearer {{luciaToken}}
 
 ### 28. Rango sin movimientos -> 200 con lines vacia
-GET {{baseUrl}}/api/accounts/2/statement?from=2026-11-01&to=2026-11-30
+GET {{baseUrl}}/api/v1/accounts/2/statement?from=2026-11-01&to=2026-11-30
 Authorization: Bearer {{luciaToken}}
 
 ### 29. Rango invertido -> 400 Problem Details (invalid-input)
-GET {{baseUrl}}/api/accounts/2/statement?from=2026-12-31&to=2026-12-01
+GET {{baseUrl}}/api/v1/accounts/2/statement?from=2026-12-31&to=2026-12-01
 Authorization: Bearer {{luciaToken}}
 
 ### 30. Editar cliente (despues de la peticion 3) -> 200, correo normalizado
-PUT {{baseUrl}}/api/customers/1
+PUT {{baseUrl}}/api/v1/customers/1
 Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
@@ -232,29 +232,33 @@ Content-Type: application/json
 }
 
 ### 31. Perfil con cuentas (composicion de clientes y cuentas) -> 200
-GET {{baseUrl}}/api/customers/1/profile-with-accounts
+GET {{baseUrl}}/api/v1/customers/1/profile-with-accounts
 Authorization: Bearer {{tellerToken}}
 
 ### 32. Perfil con cuentas de un cliente inexistente -> 404 Problem Details
-GET {{baseUrl}}/api/customers/999/profile-with-accounts
+GET {{baseUrl}}/api/v1/customers/999/profile-with-accounts
 Authorization: Bearer {{tellerToken}}
 
 ### 33. Sin token -> 401 Problem Details (unauthorized) y cabecera WWW-Authenticate: Bearer
-GET {{baseUrl}}/api/customers
+GET {{baseUrl}}/api/v1/customers
 
 ### 34. Contrasena incorrecta -> 401 Problem Details, mismo mensaje que un usuario inexistente
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
 {"username": "cajero", "password": "otra"}
 
 ### 35. Lucia consulta a otro cliente -> 403 Problem Details (forbidden)
-GET {{baseUrl}}/api/customers/2
+GET {{baseUrl}}/api/v1/customers/2
 Authorization: Bearer {{luciaToken}}
 
 ### 36. Lucia intenta registrar un cliente (solo TELLER) -> 403 Problem Details
-POST {{baseUrl}}/api/customers
+POST {{baseUrl}}/api/v1/customers
 Authorization: Bearer {{luciaToken}}
 Content-Type: application/json
 
 {"name": "Sin Permiso", "email": "sin.permiso@example.com"}
+
+### 37. Ruta sin version -> 404; version no soportada (v2) -> 400 Problem Details
+GET {{baseUrl}}/api/v2/customers
+Authorization: Bearer {{tellerToken}}

@@ -24,7 +24,7 @@ class EditCustomerEndpoint {
         this.useCase = useCase;
     }
 
-    @PutMapping("/api/customers/{id}")
+    @PutMapping(path = "/api/v{version}/customers/{id}", version = "1")
     public ResponseEntity<EditCustomerResponse> edit(
             @PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id,
             @Valid @RequestBody EditCustomerRequest request) {

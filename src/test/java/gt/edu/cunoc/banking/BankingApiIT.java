@@ -39,7 +39,7 @@ class BankingApiIT {
 
     @Test
     void statusIsOk() throws Exception {
-        mvc.perform(get("/api/status"))
+        mvc.perform(get("/api/v1/status"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("ok"))
             .andExpect(jsonPath("$.service").value("banking-api"));
@@ -49,20 +49,20 @@ class BankingApiIT {
     void exposesGeneratedOpenApi() throws Exception {
         mvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.paths['/api/customers']").exists());
+            .andExpect(jsonPath("$.paths['/api/v1/customers']").exists());
     }
 
     @Test
     void registersCustomerAndSendsWelcomeEmail(CapturedOutput output) throws Exception {
         Long id = createCustomer("Ana Lopez", "ANA.LOPEZ@EXAMPLE.COM");
 
-        mvc.perform(get("/api/customers/{id}", id))
+        mvc.perform(get("/api/v1/customers/{id}", id))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("Ana Lopez"))
             .andExpect(jsonPath("$.email").value("ana.lopez@example.com"))
             .andExpect(jsonPath("$.photoReference").doesNotExist());
 
-        mvc.perform(get("/api/customers").param("name", "Ana Lopez"))
+        mvc.perform(get("/api/v1/customers").param("name", "Ana Lopez"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[?(@.id == %d)]", id).exists());
 
@@ -71,7 +71,7 @@ class BankingApiIT {
 
     @Test
     void rejectsInvalidCustomer() throws Exception {
-        mvc.perform(post("/api/customers")
+        mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "", "email": "no-es-correo"}
@@ -80,7 +80,7 @@ class BankingApiIT {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.title").value("Datos de entrada inválidos"))
-            .andExpect(jsonPath("$.instance").value("/api/customers"))
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers"))
             .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder("name", "email")))
             .andExpect(jsonPath("$.errors[?(@.field == 'email')].message")
                 .value("El correo no tiene un formato válido"));
@@ -90,7 +90,7 @@ class BankingApiIT {
     void rejectsDuplicateEmail() throws Exception {
         createCustomer("Bruno Diaz", "bruno.diaz@example.com");
 
-        mvc.perform(post("/api/customers")
+        mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "Bruno Duplicado", "email": "Bruno.Diaz@Example.com"}
@@ -104,22 +104,22 @@ class BankingApiIT {
 
     @Test
     void returnsNotFoundForMissingCustomer() throws Exception {
-        mvc.perform(get("/api/customers/{id}", 999))
+        mvc.perform(get("/api/v1/customers/{id}", 999))
             .andExpect(status().isNotFound())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.detail").value("Cliente no encontrado"))
-            .andExpect(jsonPath("$.instance").value("/api/customers/999"));
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers/999"));
     }
 
     @Test
     void rejectsInvalidCustomerIdentifiers() throws Exception {
-        mvc.perform(get("/api/customers/{id}", "abc"))
+        mvc.perform(get("/api/v1/customers/{id}", "abc"))
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail").value("El parámetro 'id' no tiene un valor válido"));
 
-        mvc.perform(get("/api/customers/{id}", -1))
+        mvc.perform(get("/api/v1/customers/{id}", -1))
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.errors[0].field").value("id"))
@@ -132,7 +132,7 @@ class BankingApiIT {
         createCustomer("Paginado Alba", "paginado.alba@example.com");
         createCustomer("Paginado Beto", "paginado.beto@example.com");
 
-        mvc.perform(get("/api/customers")
+        mvc.perform(get("/api/v1/customers")
                 .param("name", "paginado").param("sort", "name,asc").param("size", "2"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content.length()").value(2))
@@ -143,7 +143,7 @@ class BankingApiIT {
             .andExpect(jsonPath("$.page.totalElements").value(3))
             .andExpect(jsonPath("$.page.totalPages").value(2));
 
-        mvc.perform(get("/api/customers")
+        mvc.perform(get("/api/v1/customers")
                 .param("name", "PAGINADO").param("sort", "name,asc").param("size", "2").param("page", "1"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content.length()").value(1))
@@ -152,13 +152,13 @@ class BankingApiIT {
 
     @Test
     void rejectsInvalidPaginationParameters() throws Exception {
-        mvc.perform(get("/api/customers").param("size", "500"))
+        mvc.perform(get("/api/v1/customers").param("size", "500"))
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.errors[0].field").value("size"))
             .andExpect(jsonPath("$.errors[0].message").value("El tamaño de página debe ser como máximo 100"));
 
-        mvc.perform(get("/api/customers").param("sort", "email,asc"))
+        mvc.perform(get("/api/v1/customers").param("sort", "email,asc"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors[0].field").value("sort"));
     }
@@ -167,7 +167,7 @@ class BankingApiIT {
     void opensAndListsAccounts() throws Exception {
         Long id = createCustomer("Carla Mendez", "carla.mendez@example.com");
 
-        mvc.perform(post("/api/accounts")
+        mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": %d, "type": "SAVINGS"}
@@ -177,14 +177,14 @@ class BankingApiIT {
             .andExpect(jsonPath("$.type").value("SAVINGS"))
             .andExpect(content().string(containsString("\"balance\":0.00")));
 
-        mvc.perform(post("/api/accounts")
+        mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": %d, "type": "CHECKING"}
                     """.formatted(id)))
             .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/customers/{id}/accounts", id))
+        mvc.perform(get("/api/v1/customers/{id}/accounts", id))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(2)))
             .andExpect(jsonPath("$[0].type").value("SAVINGS"))
@@ -193,7 +193,7 @@ class BankingApiIT {
 
     @Test
     void rejectsAccountForMissingCustomerOrInvalidType() throws Exception {
-        mvc.perform(post("/api/accounts")
+        mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": 999, "type": "SAVINGS"}
@@ -201,7 +201,7 @@ class BankingApiIT {
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.detail").value("Cliente no encontrado"));
 
-        mvc.perform(post("/api/accounts")
+        mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": 1}
@@ -211,7 +211,7 @@ class BankingApiIT {
             .andExpect(jsonPath("$.errors[0].field").value("type"))
             .andExpect(jsonPath("$.errors[0].message").value("El tipo de cuenta es obligatorio"));
 
-        mvc.perform(post("/api/accounts")
+        mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": 1, "type": "PLATINUM"}
@@ -220,7 +220,7 @@ class BankingApiIT {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://banking.example/problems/malformed-body"));
 
-        mvc.perform(get("/api/customers/{id}/accounts", 999))
+        mvc.perform(get("/api/v1/customers/{id}/accounts", 999))
             .andExpect(status().isNotFound());
     }
 
@@ -229,7 +229,7 @@ class BankingApiIT {
         Long id = createCustomer("Diego Ruiz", "diego.ruiz@example.com");
         MockMultipartFile photo = new MockMultipartFile("file", "foto.png", "image/png", PNG);
 
-        mvc.perform(multipart("/api/customers/{id}/photo", id).file(photo))
+        mvc.perform(multipart("/api/v1/customers/{id}/photo", id).file(photo))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.photoReference", startsWith("mock://customers/" + id + "/")));
 
@@ -240,30 +240,30 @@ class BankingApiIT {
     void rejectsInvalidPhoto() throws Exception {
         Long id = createCustomer("Elena Paz", "elena.paz@example.com");
 
-        mvc.perform(multipart("/api/customers/{id}/photo", id)
+        mvc.perform(multipart("/api/v1/customers/{id}/photo", id)
                 .file(new MockMultipartFile("file", "nota.txt", "text/plain", "texto".getBytes())))
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail").value("Solo se aceptan PNG y JPEG"));
 
-        mvc.perform(multipart("/api/customers/{id}/photo", id)
+        mvc.perform(multipart("/api/v1/customers/{id}/photo", id)
                 .file(new MockMultipartFile("file", "vacia.png", "image/png", new byte[0])))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.detail").value("Imagen vacia o superior a 2 MB"));
 
-        mvc.perform(multipart("/api/customers/{id}/photo", 999)
+        mvc.perform(multipart("/api/v1/customers/{id}/photo", 999)
                 .file(new MockMultipartFile("file", "foto.png", "image/png", PNG)))
             .andExpect(status().isNotFound());
     }
 
     private Long createCustomer(String name, String email) throws Exception {
-        String location = mvc.perform(post("/api/customers")
+        String location = mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "%s", "email": "%s"}
                     """.formatted(name, email)))
             .andExpect(status().isCreated())
-            .andExpect(header().string("Location", startsWith("/api/customers/")))
+            .andExpect(header().string("Location", startsWith("/api/v1/customers/")))
             .andReturn()
             .getResponse()
             .getHeader("Location");

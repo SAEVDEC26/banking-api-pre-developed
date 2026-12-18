@@ -35,7 +35,7 @@ class EditCustomerIT {
             .andExpect(jsonPath("$.name").value("Ana Barrios"))
             .andExpect(jsonPath("$.email").value("edit.new@example.com"));
 
-        mvc.perform(get("/api/customers/{id}", id))
+        mvc.perform(get("/api/v1/customers/{id}", id))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("Ana Barrios"))
             .andExpect(jsonPath("$.email").value("edit.new@example.com"));
@@ -61,7 +61,7 @@ class EditCustomerIT {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail").value("El correo ya esta registrado: edit.taken@example.com"));
 
-        mvc.perform(get("/api/customers/{id}", id))
+        mvc.perform(get("/api/v1/customers/{id}", id))
             .andExpect(jsonPath("$.email").value("edit.owner@example.com"));
     }
 
@@ -70,7 +70,7 @@ class EditCustomerIT {
         mvc.perform(edit(999_999L, "Nadie", "edit.nobody@example.com"))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.detail").value("Cliente no encontrado"))
-            .andExpect(jsonPath("$.instance").value("/api/customers/999999"));
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers/999999"));
     }
 
     @Test
@@ -86,7 +86,7 @@ class EditCustomerIT {
     }
 
     private RequestBuilder edit(long id, String name, String email) {
-        return put("/api/customers/{id}", id)
+        return put("/api/v1/customers/{id}", id)
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"name": "%s", "email": "%s"}
@@ -94,7 +94,7 @@ class EditCustomerIT {
     }
 
     private long createCustomer(String name, String email) throws Exception {
-        String body = mvc.perform(post("/api/customers")
+        String body = mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "%s", "email": "%s"}

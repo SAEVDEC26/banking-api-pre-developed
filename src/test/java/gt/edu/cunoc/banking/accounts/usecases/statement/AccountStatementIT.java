@@ -77,13 +77,13 @@ class AccountStatementIT {
     }
 
     private org.springframework.test.web.servlet.RequestBuilder statement(long id, LocalDate from, LocalDate to) {
-        return get("/api/accounts/{id}/statement", id)
+        return get("/api/v1/accounts/{id}/statement", id)
             .param("from", from.toString())
             .param("to", to.toString());
     }
 
     private void transfer(long source, long target, String amount) throws Exception {
-        mvc.perform(post("/api/transfers")
+        mvc.perform(post("/api/v1/transfers")
                 .with(customer(ownerOf(source)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -94,7 +94,7 @@ class AccountStatementIT {
 
     // No hay operación de depósito: el saldo inicial de la prueba se fija directamente en la base.
     private long openAccountWithBalance(String email, String balance) throws Exception {
-        String customer = mvc.perform(post("/api/customers")
+        String customer = mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "Cliente Prueba", "email": "%s"}
@@ -102,7 +102,7 @@ class AccountStatementIT {
             .andExpect(status().isCreated())
             .andReturn().getResponse().getContentAsString();
         Number customerId = JsonPath.read(customer, "$.id");
-        String account = mvc.perform(post("/api/accounts")
+        String account = mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": %d, "type": "SAVINGS"}

@@ -18,6 +18,7 @@ Sesión del 3 de diciembre de 2026
 | [0007](#adr-0007--prototipo-sin-autenticación-limitado-a-la-máquina-local) | Prototipo sin autenticación, solo en la máquina local | Propuesto |
 | [0008](#adr-0008--propiedad-de-datos-por-módulo) | Propiedad de datos por módulo: `accounts` referencia al titular por id | Propuesto |
 | [0009](#adr-0009--comunicación-entre-módulos-por-api-pública-y-eventos-después-del-commit) | Comunicación entre módulos por API pública y eventos después del commit | Propuesto |
+| [0010](#adr-0010--versión-de-la-api-en-el-segmento-de-ruta) | Versión de la API en el segmento de ruta (`/api/v1`) | Propuesto |
 
 ---
 
@@ -185,6 +186,22 @@ Sesión del 3 de diciembre de 2026
 
 ---
 
+## ADR-0010 — Versión de la API en el segmento de ruta
+
+**Fecha:** 2026-12-18
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | La API se va a dividir en servicios que tendrán clientes propios (otros servicios, un gateway). Un cambio incompatible en un contrato no puede obligar a todos los clientes a actualizarse el mismo día. Hasta ahora las rutas no llevaban versión. |
+| Alternativas | (a) Sin versión: cada cambio incompatible rompe a los clientes. (b) Versión en el segmento de ruta (`/api/v1/customers`). (c) Versión en una cabecera (`API-Version: 1`). (d) Versión en el tipo de medio (`Accept: application/vnd.banking.v1+json`). (e) Versión en un parámetro de consulta (`?version=1`). |
+| Decisión | (b), con el soporte nativo de Spring Framework 7 (`ApiVersionConfigurer.usePathSegment`). Cada endpoint declara `version = "1"`; las versiones soportadas se listan en `shared/ApiVersioningConfig`. Actuator y la documentación OpenAPI quedan sin versión. |
+| Consecuencias positivas | La versión se ve en la URL, en los logs y en el gateway; se puede enrutar por prefijo; una versión no soportada responde 400 con Problem Details en lugar de un 404 ambiguo. |
+| Consecuencias negativas | Cambio incompatible inmediato: las rutas sin versión dejan de responder (404). La URL de un recurso cambia entre versiones aunque el recurso sea el mismo. Cada endpoint repite `v{version}` y `version = "1"`. |
+| Revisión | Al publicar `v2` de un endpoint: mantener `v1` mientras existan clientes (con aviso de obsolescencia) y quitarla después. |
+
+---
+
 ## Decisiones que no requieren un ADR
 
 No toda decisión es arquitectónica. Estas se tomaron en el código, pero se documentan mejor en el propio código o en la guía, porque su impacto es local y fácil de revertir:
@@ -193,7 +210,7 @@ No toda decisión es arquitectónica. Estas se tomaron en el código, pero se do
 - `EnumType.STRING` para el tipo de cuenta.
 - Orden por `id` en los listados.
 - Constructor sin argumentos `protected` en las entidades.
-- Nombres de paquetes y rutas (`/api/...`).
+- Nombres de paquetes y de los recursos en las rutas (`/api/v1/customers`).
 
 **Pregunta para el laboratorio:** ¿con qué criterio decidimos si algo merece un ADR? Respuesta orientadora: si es costoso de revertir, afecta a varias partes del sistema o a quienes consumen la API, o si alguien preguntará después «¿por qué se hizo así?».
 
@@ -205,6 +222,7 @@ No toda decisión es arquitectónica. Estas se tomaron en el código, pero se do
 - IETF. RFC 9457, *Problem Details for HTTP APIs*: https://www.rfc-editor.org/rfc/rfc9457
 - Spring Data JPA Reference: https://docs.spring.io/spring-data/jpa/reference/
 - Spring Framework — Exceptions en Web MVC: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html
+- Spring Framework — API Versioning: https://docs.spring.io/spring-framework/reference/web/webmvc-versioning.html
 - OWASP. *File Upload Cheat Sheet*: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
 
 **Propuesta didáctica**

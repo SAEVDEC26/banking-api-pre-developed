@@ -35,26 +35,26 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)            // sin cookies de sesión: no aplica CSRF
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/status", "/v3/api-docs/**", "/swagger-ui.html",
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/status", "/v3/api-docs/**", "/swagger-ui.html",
                     "/swagger-ui/**").permitAll()
                 // La infraestructura (Docker, un balanceador) consulta la salud sin token; no muestra detalles.
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/error").permitAll()
                 // TELLER, o el CUSTOMER dueño del cliente {id}
-                .requestMatchers(HttpMethod.GET, "/api/customers/{id}", "/api/customers/{id}/accounts",
-                    "/api/customers/{id}/profile-with-accounts")
+                .requestMatchers(HttpMethod.GET, "/api/v1/customers/{id}", "/api/v1/customers/{id}/accounts",
+                    "/api/v1/customers/{id}/profile-with-accounts")
                 .access((authentication, context) -> new AuthorizationDecision(
                     owner.isTeller(authentication.get())
                         || owner.ownsCustomer(authentication.get(), context.getVariables().get("id"))))
                 // TELLER, o el CUSTOMER dueño de la cuenta {id}
-                .requestMatchers(HttpMethod.GET, "/api/accounts/{id}/statement")
+                .requestMatchers(HttpMethod.GET, "/api/v1/accounts/{id}/statement")
                 .access((authentication, context) -> new AuthorizationDecision(
                     owner.isTeller(authentication.get())
                         || owner.ownsAccount(authentication.get(), context.getVariables().get("id"))))
                 // El dueño de la cuenta de origen se comprueba en TransferEndpoint (viene en el cuerpo).
-                .requestMatchers(HttpMethod.POST, "/api/transfers").hasRole("CUSTOMER")
-                .requestMatchers("/api/customers", "/api/customers/**", "/api/accounts").hasRole("TELLER")
+                .requestMatchers(HttpMethod.POST, "/api/v1/transfers").hasRole("CUSTOMER")
+                .requestMatchers("/api/v1/customers", "/api/v1/customers/**", "/api/v1/accounts").hasRole("TELLER")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken()))

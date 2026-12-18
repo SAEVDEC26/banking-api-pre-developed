@@ -61,7 +61,7 @@ class TransferIT {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://banking.example/problems/business-rule"))
             .andExpect(jsonPath("$.detail").value("Fondos insuficientes en la cuenta de origen"))
-            .andExpect(jsonPath("$.instance").value("/api/transfers"));
+            .andExpect(jsonPath("$.instance").value("/api/v1/transfers"));
 
         assertThat(balanceOf(source)).isEqualByComparingTo("100.00");
         assertThat(balanceOf(target)).isEqualByComparingTo("0.00");
@@ -88,7 +88,7 @@ class TransferIT {
     }
 
     private org.springframework.test.web.servlet.RequestBuilder transfer(long source, long target, String amount) {
-        return post("/api/transfers")
+        return post("/api/v1/transfers")
             .with(customer(ownerOf(source)))
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
@@ -98,7 +98,7 @@ class TransferIT {
 
     // No hay operación de depósito: el saldo inicial de la prueba se fija directamente en la base.
     private long openAccountWithBalance(String email, String balance) throws Exception {
-        String customer = mvc.perform(post("/api/customers")
+        String customer = mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "Cliente Prueba", "email": "%s"}
@@ -106,7 +106,7 @@ class TransferIT {
             .andExpect(status().isCreated())
             .andReturn().getResponse().getContentAsString();
         Number customerId = JsonPath.read(customer, "$.id");
-        String account = mvc.perform(post("/api/accounts")
+        String account = mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": %d, "type": "SAVINGS"}

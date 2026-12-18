@@ -22,11 +22,11 @@ class CreateCustomerEndpoint {
         this.useCase = useCase;
     }
 
-    @PostMapping("/api/customers")
+    @PostMapping(path = "/api/v{version}/customers", version = "1")
     public ResponseEntity<CreateCustomerResponse> create(
             @Valid @RequestBody CreateCustomerRequest request) {
         CreateCustomerResult result = useCase.execute(CreateCustomerWebMapper.toCommand(request));
-        return ResponseEntity.created(URI.create("/api/customers/" + result.id()))
+        return ResponseEntity.created(URI.create("/api/v1/customers/" + result.id()))
             .body(CreateCustomerWebMapper.toResponse(result));
     }
 

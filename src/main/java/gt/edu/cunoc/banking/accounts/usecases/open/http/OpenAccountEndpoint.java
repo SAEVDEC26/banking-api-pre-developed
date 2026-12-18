@@ -23,7 +23,7 @@ class OpenAccountEndpoint {
         this.useCase = useCase;
     }
 
-    @PostMapping("/api/accounts")
+    @PostMapping(path = "/api/v{version}/accounts", version = "1")
     public ResponseEntity<OpenAccountResponse> open(@Valid @RequestBody OpenAccountRequest request) {
         OpenAccountResponse body = OpenAccountWebMapper.toResponse(
             useCase.execute(OpenAccountWebMapper.toCommand(request)));

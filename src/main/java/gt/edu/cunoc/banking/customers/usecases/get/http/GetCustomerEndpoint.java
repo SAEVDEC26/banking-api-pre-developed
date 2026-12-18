@@ -16,7 +16,7 @@ class GetCustomerEndpoint {
         this.useCase = useCase;
     }
 
-    @GetMapping("/api/customers/{id}")
+    @GetMapping(path = "/api/v{version}/customers/{id}", version = "1")
     public GetCustomerResponse get(@PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id) {
         return GetCustomerWebMapper.toResponse(useCase.execute(GetCustomerWebMapper.toQuery(id)));
     }

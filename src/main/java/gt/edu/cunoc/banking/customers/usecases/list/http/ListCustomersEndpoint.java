@@ -21,7 +21,7 @@ class ListCustomersEndpoint {
     }
 
     // Sin anotación, Spring llena el Request desde los parámetros de consulta (?name=&page=&size=&sort=).
-    @GetMapping("/api/customers")
+    @GetMapping(path = "/api/v{version}/customers", version = "1")
     public ListCustomersPageResponse list(@Valid ListCustomersRequest request) {
         return ListCustomersWebMapper.toResponse(
             useCase.execute(ListCustomersWebMapper.toQuery(request)));

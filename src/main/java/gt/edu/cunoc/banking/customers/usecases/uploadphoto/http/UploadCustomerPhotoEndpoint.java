@@ -18,7 +18,7 @@ class UploadCustomerPhotoEndpoint {
         this.useCase = useCase;
     }
 
-    @PostMapping(value = "/api/customers/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path = "/api/v{version}/customers/{id}/photo", version = "1", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public UploadCustomerPhotoResponse upload(@PathVariable("id") Long id,
                                               @RequestParam("file") MultipartFile file) {
         return UploadCustomerPhotoWebMapper.toResponse(

@@ -17,7 +17,7 @@ class ProfileWithAccountsEndpoint {
         this.composition = composition;
     }
 
-    @GetMapping("/api/customers/{id}/profile-with-accounts")
+    @GetMapping(path = "/api/v{version}/customers/{id}/profile-with-accounts", version = "1")
     public ProfileWithAccountsResponse get(
             @PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id) {
         return ProfileWithAccountsWebMapper.toResponse(

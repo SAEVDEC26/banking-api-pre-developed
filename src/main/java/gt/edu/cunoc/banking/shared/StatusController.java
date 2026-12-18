@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class StatusController {
-    @GetMapping("/api/status")
+    @GetMapping(path = "/api/v{version}/status", version = "1")
     public Map<String, String> status() {
         return Map.of("status", "ok", "service", "banking-api");
     }

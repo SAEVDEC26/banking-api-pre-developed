@@ -29,7 +29,7 @@ class ProfileWithAccountsIT {
         long checking = openAccount(customerId, "CHECKING");
         long savings = openAccount(customerId, "SAVINGS");
 
-        mvc.perform(get("/api/customers/{id}/profile-with-accounts", customerId))
+        mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", customerId))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.customer.id").value(customerId))
             .andExpect(jsonPath("$.customer.name").value("Sofia Mendez"))
@@ -46,7 +46,7 @@ class ProfileWithAccountsIT {
     void returnsAnEmptyAccountListForACustomerWithoutAccounts() throws Exception {
         long customerId = createCustomer("Pedro Castillo", "profile.empty@example.com");
 
-        mvc.perform(get("/api/customers/{id}/profile-with-accounts", customerId))
+        mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", customerId))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.customer.name").value("Pedro Castillo"))
             .andExpect(jsonPath("$.accounts.length()").value(0));
@@ -54,23 +54,23 @@ class ProfileWithAccountsIT {
 
     @Test
     void returnsNotFoundForMissingCustomer() throws Exception {
-        mvc.perform(get("/api/customers/{id}/profile-with-accounts", 999_999L))
+        mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", 999_999L))
             .andExpect(status().isNotFound())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail").value("Cliente no encontrado"))
-            .andExpect(jsonPath("$.instance").value("/api/customers/999999/profile-with-accounts"));
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers/999999/profile-with-accounts"));
     }
 
     @Test
     void rejectsANonPositiveId() throws Exception {
-        mvc.perform(get("/api/customers/{id}/profile-with-accounts", -1L))
+        mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", -1L))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors[0].field").value("id"))
             .andExpect(jsonPath("$.errors[0].message").value("El identificador debe ser positivo"));
     }
 
     private long createCustomer(String name, String email) throws Exception {
-        String body = mvc.perform(post("/api/customers")
+        String body = mvc.perform(post("/api/v1/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"name": "%s", "email": "%s"}
@@ -81,7 +81,7 @@ class ProfileWithAccountsIT {
     }
 
     private long openAccount(long customerId, String type) throws Exception {
-        String body = mvc.perform(post("/api/accounts")
+        String body = mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"customerId": %d, "type": "%s"}

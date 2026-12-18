@@ -84,6 +84,10 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
     sin módulos y prefijo `I` en los contratos) se comprueban en `ArchitectureTest` (ArchUnit). Si una
     regla cambia, cambian juntas la regla escrita aquí y la prueba.
 
+23. Las rutas de negocio llevan la versión en el segmento de ruta: `@GetMapping(path = "/api/v{version}/...",
+    version = "1")`. Las versiones soportadas se declaran en `shared/ApiVersioningConfig`; Actuator y la
+    documentación OpenAPI no llevan versión.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar

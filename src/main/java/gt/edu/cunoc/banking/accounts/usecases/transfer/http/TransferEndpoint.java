@@ -32,7 +32,7 @@ class TransferEndpoint {
         this.owner = owner;
     }
 
-    @PostMapping("/api/transfers")
+    @PostMapping(path = "/api/v{version}/transfers", version = "1")
     public ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request,
                                                      Authentication caller) {
         // La cuenta de origen viene en el cuerpo: la regla de dueño no se puede declarar en SecurityConfig.

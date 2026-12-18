@@ -25,7 +25,7 @@ class AccountStatementEndpoint {
         this.useCase = useCase;
     }
 
-    @GetMapping("/api/accounts/{id}/statement")
+    @GetMapping(path = "/api/v{version}/accounts/{id}/statement", version = "1")
     public AccountStatementResponse statement(
             @PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id,
             @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
