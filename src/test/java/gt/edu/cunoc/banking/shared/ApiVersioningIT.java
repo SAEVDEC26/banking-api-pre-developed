@@ -5,7 +5,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -40,6 +43,15 @@ class ApiVersioningIT {
             .andExpect(status().isBadRequest())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(400));
+    }
+
+    // Las reglas de seguridad comparan "/api/v1/...": otra forma de escribir la versión 1 las evadiría.
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1.0/customers", "/api/v01/customers", "/api/vx/customers", "/api/version/customers",
+        "/api/%76%31.0/customers"})
+    void onlyOneSpellingOfTheVersionIsAccepted(String path) throws Exception {
+        mvc.perform(get(URI.create(path)))
+            .andExpect(status().isBadRequest());
     }
 
     @Test
