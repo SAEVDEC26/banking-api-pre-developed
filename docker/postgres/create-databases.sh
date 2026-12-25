@@ -16,4 +16,7 @@ SELECT format('REVOKE CONNECT ON DATABASE %I FROM PUBLIC', :'name') \gexec
 SQL
 }
 
+# La base original también se cierra a los usuarios nuevos.
+psql -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE banking FROM PUBLIC"
+
 create_database notifications "${NOTIFICATIONS_DB_PASSWORD:-}"

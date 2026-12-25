@@ -1,6 +1,5 @@
 package gt.edu.cunoc.banking;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
@@ -14,11 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -28,7 +24,6 @@ import org.springframework.security.test.context.support.WithMockUser;
 @SpringBootTest
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
-@ExtendWith(OutputCaptureExtension.class)
 class BankingApiIT {
 
     private static final byte[] PNG = java.util.Base64.getDecoder().decode(
@@ -53,7 +48,7 @@ class BankingApiIT {
     }
 
     @Test
-    void registersCustomerAndSendsWelcomeEmail(CapturedOutput output) throws Exception {
+    void registersCustomer() throws Exception {
         Long id = createCustomer("Ana Lopez", "ANA.LOPEZ@EXAMPLE.COM");
 
         mvc.perform(get("/api/v1/customers/{id}", id))
@@ -65,8 +60,6 @@ class BankingApiIT {
         mvc.perform(get("/api/v1/customers").param("name", "Ana Lopez"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[?(@.id == %d)]", id).exists());
-
-        assertThat(output.getOut()).contains("[EMAIL SIMULADO] Bienvenida a a***@example.com");
     }
 
     @Test

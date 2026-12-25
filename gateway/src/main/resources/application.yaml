@@ -9,11 +9,15 @@ spring:
     gateway:
       server:
         webmvc:
-          routes:
+          routes:                          # se evalúan en orden: lo específico primero
+            - id: notifications
+              uri: lb://notifications-service
+              predicates:
+                - Path=/api/v1/notifications
             - id: banking-api
               uri: lb://banking-api        # nombre lógico en Eureka, no un host
               predicates:
-                - Path=/api/**             # lo demás (/internal, /v3/api-docs...) no se publica
+                - Path=/api/**             # el resto de la API; /internal o /v3/api-docs no se publican
     loadbalancer:
       cache:
         ttl: 5s                            # solo para la demostración; por defecto, 35 s

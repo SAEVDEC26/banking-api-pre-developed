@@ -52,12 +52,10 @@ services:
     build: ./banking-api
     environment:
       <<: *app-env
-      SPRING_PROFILES_ACTIVE: docker,demo   # docker: JSON, 0.0.0.0, SMTP; demo: datos y usuarios ficticios
+      SPRING_PROFILES_ACTIVE: docker,demo   # docker: JSON, 0.0.0.0; demo: datos y usuarios ficticios
       DB_URL: jdbc:postgresql://postgres:5432/banking   # nombre del servicio, no localhost
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
-      SPRING_MAIL_HOST: mailpit
-      SPRING_MAIL_PORT: 1025
       EXCHANGE_RATE_URL: ${EXCHANGE_RATE_URL:-https://api.frankfurter.dev}   # tipo de cambio: API pública
       S3_ENDPOINT: http://rustfs:9000
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
@@ -68,10 +66,27 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      mailpit:
-        condition: service_started
       rustfs:
         condition: service_healthy
+
+  notifications-service:
+    <<: *app
+    build: ./notifications-service
+    environment:
+      <<: *app-env
+      SPRING_PROFILES_ACTIVE: docker,demo
+      DB_HOST: postgres
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD}
+      SPRING_MAIL_HOST: mailpit            # perfil docker: el correo se envía por SMTP a Mailpit
+      SPRING_MAIL_PORT: 1025
+    depends_on:
+      <<: *platform
+      databases:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
   postgres:
     image: postgres:17
@@ -82,7 +97,7 @@ services:
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"   # para la API desde el IDE; DB_PORT si 5432 está ocupado
     volumes:
-      - banking-data:/var/lib/postgresql/data
+      - services-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d banking"]
       interval: 5s
@@ -146,6 +161,7 @@ services:
       retries: 10
 
 volumes:
-  banking-data:
+  # Volumen nuevo: el de la etapa anterior (banking-data) queda intacto y no se mezcla con las bases separadas.
+  services-data:
   rustfs-data:
   rabbitmq-data:
