@@ -134,6 +134,11 @@ class TransferUseCaseTest {
             return Optional.ofNullable(byId.get(id)).map(a ->
                 new Account(a.getId(), a.getCustomerId(), a.getType(), a.getBalance()));
         }
+
+        @Override
+        public Optional<Account> findByIdForUpdate(Long id) {
+            return findById(id);
+        }
     }
 
     private static final class FakeExchangeRateProvider implements IExchangeRateProvider {

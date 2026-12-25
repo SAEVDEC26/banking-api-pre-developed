@@ -59,8 +59,12 @@ public class TransferUseCase {
     }
 
     private TransferResult transfer(TransferCommand command, Optional<ExchangeRate> rate) {
-        Account source = find(command.sourceAccountId());   // saldos frescos, dentro de la transacción
-        Account target = find(command.targetAccountId());
+        // Saldos frescos y bloqueados, siempre en orden de id (ver IAccountRepository.findByIdForUpdate).
+        boolean sourceFirst = command.sourceAccountId() < command.targetAccountId();
+        Account first = lock(sourceFirst ? command.sourceAccountId() : command.targetAccountId());
+        Account second = lock(sourceFirst ? command.targetAccountId() : command.sourceAccountId());
+        Account source = sourceFirst ? first : second;
+        Account target = sourceFirst ? second : first;
         Money debited = new Money(command.amount(), source.getCurrency());
         Money credited = rate.map(r -> r.convert(debited)).orElse(debited);
         BigDecimal appliedRate = rate.map(ExchangeRate::rate).orElse(null);
@@ -84,6 +88,10 @@ public class TransferUseCase {
         return new TransferResult(transferId, savedSource.getId(), savedSource.getBalance().amount(),
             savedTarget.getId(), savedTarget.getBalance().amount(), debited.amount(), debited.currency(),
             credited.amount(), credited.currency(), appliedRate, now);
+    }
+
+    private Account lock(Long id) {
+        return accounts.findByIdForUpdate(id).orElseThrow(AccountNotFoundException::new);
     }
 
     private Account find(Long id) {

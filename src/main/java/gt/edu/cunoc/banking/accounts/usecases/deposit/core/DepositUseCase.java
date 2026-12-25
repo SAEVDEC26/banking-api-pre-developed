@@ -36,7 +36,7 @@ public class DepositUseCase {
 
     @Transactional
     public DepositResult execute(DepositCommand command) {
-        Account account = accounts.findById(command.accountId()).orElseThrow(AccountNotFoundException::new);
+        Account account = accounts.findByIdForUpdate(command.accountId()).orElseThrow(AccountNotFoundException::new);
 
         Optional<Movement> previous = movementQueries.findByIdempotencyKey(command.idempotencyKey());
         if (previous.isPresent()) {

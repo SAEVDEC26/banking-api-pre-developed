@@ -3,6 +3,9 @@ package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 import gt.edu.cunoc.banking.accounts.core.port.out.IMovementQueryRepository;
 import gt.edu.cunoc.banking.accounts.core.port.out.IMovementRepository;
 import gt.edu.cunoc.banking.accounts.domain.Movement;
+import gt.edu.cunoc.banking.accounts.domain.OperationType;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,5 +30,11 @@ class MovementPersistenceAdapter implements IMovementRepository, IMovementQueryR
     @Transactional(readOnly = true)
     public Optional<Movement> findByIdempotencyKey(String idempotencyKey) {
         return movements.findByIdempotencyKey(idempotencyKey).map(MovementJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal totalWithdrawnSince(Long accountId, Instant from) {
+        return movements.sumSince(accountId, OperationType.WITHDRAWAL, from);
     }
 }

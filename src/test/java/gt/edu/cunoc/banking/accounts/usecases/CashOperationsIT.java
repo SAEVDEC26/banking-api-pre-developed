@@ -79,6 +79,19 @@ class CashOperationsIT {
     }
 
     @Test
+    void theDailyLimitAddsUpTheWithdrawalsOfTheDay() throws Exception {
+        long account = openAccount();
+        mvc.perform(operation("deposits", account, "9000.00", "dep-limite-1")).andExpect(status().isCreated());
+        mvc.perform(operation("withdrawals", account, "3000.00", "ret-limite-1")).andExpect(status().isCreated());
+
+        mvc.perform(operation("withdrawals", account, "2000.01", "ret-limite-2"))
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(jsonPath("$.detail").value("El retiro supera el límite diario de 5000.00 GTQ"));
+        mvc.perform(operation("withdrawals", account, "2000.00", "ret-limite-3")).andExpect(status().isCreated());
+        assertThat(balanceOf(account)).isEqualByComparingTo("4000.00");
+    }
+
+    @Test
     void rejectsAWithdrawalWithoutFunds() throws Exception {
         long account = openAccount();
 

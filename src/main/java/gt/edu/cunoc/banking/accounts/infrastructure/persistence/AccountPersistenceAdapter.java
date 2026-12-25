@@ -9,6 +9,7 @@ import gt.edu.cunoc.banking.accounts.domain.Account;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 // Adaptador de salida: implementa los puertos de cuentas con Spring Data JPA.
@@ -31,6 +32,13 @@ class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepo
     @Transactional(readOnly = true)
     public Optional<Account> findById(Long id) {
         return accounts.findById(id).map(AccountPersistenceMapper::toDomain);
+    }
+
+    // MANDATORY: fuera de una transacción el bloqueo se soltaría de inmediato.
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Account> findByIdForUpdate(Long id) {
+        return accounts.findByIdForUpdate(id).map(AccountPersistenceMapper::toDomain);
     }
 
     @Override
