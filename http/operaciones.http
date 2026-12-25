@@ -1,0 +1,93 @@
+@baseUrl = http://127.0.0.1:8080
+
+# Operaciones agregadas antes de separar servicios. Perfil demo; contrasena de demostracion Demo#2026.
+# Cuentas: Lucia 1 (monetaria, GTQ) y 2 (ahorro, GTQ); Carlos 3 (ahorro, GTQ) y 4 (monetaria, USD).
+
+### 1. Iniciar sesion como cajero -> 200
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "cajero", "password": "Demo#2026"}
+
+> {% client.global.set("tellerToken", response.body.accessToken); %}
+
+### 2. Depositar 500.00 en la cuenta 1 -> 201; repetir la MISMA peticion -> 200 con el mismo movementId
+POST {{baseUrl}}/api/v1/accounts/1/deposits
+Authorization: Bearer {{tellerToken}}
+Idempotency-Key: deposito-demo-001
+Content-Type: application/json
+
+{"amount": 500.00}
+
+### 3. La misma clave en otra operacion -> 409
+POST {{baseUrl}}/api/v1/accounts/1/withdrawals
+Authorization: Bearer {{tellerToken}}
+Idempotency-Key: deposito-demo-001
+Content-Type: application/json
+
+{"amount": 500.00}
+
+### 4. Retirar 100.00 -> 201
+POST {{baseUrl}}/api/v1/accounts/1/withdrawals
+Authorization: Bearer {{tellerToken}}
+Idempotency-Key: retiro-demo-001
+Content-Type: application/json
+
+{"amount": 100.00}
+
+### 5. Superar el limite diario (5000.00 GTQ) -> 422
+POST {{baseUrl}}/api/v1/accounts/1/withdrawals
+Authorization: Bearer {{tellerToken}}
+Idempotency-Key: retiro-demo-002
+Content-Type: application/json
+
+{"amount": 5000.00}
+
+### 6. Bloquear la cuenta 1 -> 200 (con ACTIVE se reactiva)
+PUT {{baseUrl}}/api/v1/accounts/1/status
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{"status": "BLOCKED"}
+
+### 7. Reactivar la cuenta 1 -> 200
+PUT {{baseUrl}}/api/v1/accounts/1/status
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{"status": "ACTIVE"}
+
+### 8. Cerrar una cuenta con saldo -> 422
+PUT {{baseUrl}}/api/v1/accounts/1/status
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{"status": "CLOSED"}
+
+### 9. Reporte de actividad de hoy, actualizado por eventos -> 200
+GET {{baseUrl}}/api/v1/reports/daily-activity
+Authorization: Bearer {{tellerToken}}
+
+### 10. Bitacora de auditoria -> 200
+GET {{baseUrl}}/api/v1/audit-events?size=10
+Authorization: Bearer {{tellerToken}}
+
+### 11. Bitacora: solo depositos -> 200
+GET {{baseUrl}}/api/v1/audit-events?type=MoneyDeposited
+Authorization: Bearer {{tellerToken}}
+
+### 12. Notificaciones y sus intentos -> 200
+GET {{baseUrl}}/api/v1/notifications
+Authorization: Bearer {{tellerToken}}
+
+### 13. Autorregistro, sin token -> 201
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{"username": "nora.demo", "password": "Clave#Demo2026", "name": "Nora Demo", "email": "nora.demo@example.com"}
+
+### 14. Iniciar sesion con el usuario nuevo -> 200
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "nora.demo", "password": "Clave#Demo2026"}

@@ -21,4 +21,9 @@ class BCryptPasswordHasher implements IPasswordHasher {
         }
         return encoder.matches(rawPassword, passwordHash);
     }
+
+    @Override
+    public String hash(String rawPassword) {
+        return encoder.encode(rawPassword);
+    }
 }

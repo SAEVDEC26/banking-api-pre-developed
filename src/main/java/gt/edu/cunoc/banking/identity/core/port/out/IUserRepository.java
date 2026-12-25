@@ -6,4 +6,6 @@ import java.util.Optional;
 public interface IUserRepository {
 
     Optional<AppUser> findByUsername(String username);
+
+    AppUser save(AppUser user);
 }

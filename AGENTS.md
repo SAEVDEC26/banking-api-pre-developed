@@ -33,7 +33,8 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 6. El dominio está separado de la entidad JPA: `<Entidad>JpaEntity` y su mapper viven en
    `infrastructure/persistence`; el adaptador implementa los puertos de salida.
 7. Un slice no llama a otro slice. Entre módulos solo se importa `<otro-modulo>.core.moduleapi`
-   (`accounts` → `customers`; `notifications` → `customers` y `accounts`); nadie depende de `notifications`.
+   (`accounts` → `customers`; `identity` → `customers`; `notifications` → `customers` y `accounts`; `reports` →
+   `accounts`); nadie depende de `notifications`, `reports` ni `audit`.
    El contrato que un módulo publica para otros módulos vive en `<modulo>/core/moduleapi`; `port/out`
    es solo para lo que el módulo necesita de afuera (base de datos, correo, almacenamiento).
    Una consulta que une datos de varios módulos es una composición en `composition/<consulta>`
@@ -100,6 +101,12 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 26. Los archivos (fotografías) se guardan en un almacenamiento compatible con S3 mediante `IPhotoStorage`;
     nunca en el disco del contenedor ni con una URL pública. La descarga pasa por la API con las mismas
     reglas de acceso que el recurso dueño.
+
+27. Quien cambia una cuenta la lee con `findByIdForUpdate`, dentro de la transacción; con dos cuentas, primero
+    la de menor id. Toda operación de dinero nueva que el cliente pueda reintentar recibe `Idempotency-Key`.
+
+28. Todo evento de un `core/moduleapi` implementa `shared/events/DomainEvent`: así queda en la bitácora. Los
+    módulos `reports` y `audit` solo escuchan eventos; no consultan tablas ni contratos de otros módulos.
 
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.

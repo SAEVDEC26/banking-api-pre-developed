@@ -2,6 +2,8 @@ package gt.edu.cunoc.banking.customers.usecases.create.core;
 
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerRegistered;
 import gt.edu.cunoc.banking.customers.core.exception.DuplicateCustomerEmailException;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
+import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerRegistration;
 import gt.edu.cunoc.banking.customers.core.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.core.CustomerInputNormalizer;
 import gt.edu.cunoc.banking.customers.domain.Customer;
@@ -12,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 // Caso de uso "registrar cliente": recibe un Command y devuelve un Result, sin conocer HTTP.
 @Service
-public class CreateCustomerUseCase {
+public class CreateCustomerUseCase implements ICustomerRegistration {
     private final ICustomerRepository customers;
     private final ApplicationEventPublisher events;
 
@@ -35,5 +37,13 @@ public class CreateCustomerUseCase {
             Instant.now()));
         return new CreateCustomerResult(saved.getId(), saved.getName(),
             saved.getEmail(), saved.getPhotoReference());
+    }
+
+    // La misma alta, ofrecida a otros módulos con el contrato publicado en moduleapi.
+    @Override
+    @Transactional
+    public CustomerSummary register(String name, String email) {
+        CreateCustomerResult created = execute(new CreateCustomerCommand(name, email));
+        return new CustomerSummary(created.id(), created.name(), created.email());
     }
 }

@@ -22,6 +22,8 @@ Sesión del 3 de diciembre de 2026
 | [0011](#adr-0011--estado-de-cuenta-en-pdf-por-negociación-de-contenido-con-openpdf) | Estado de cuenta en PDF por negociación de contenido, con OpenPDF | Propuesto |
 | [0012](#adr-0012--tipo-de-cambio-de-un-servicio-externo-consultado-fuera-de-la-transacción) | Tipo de cambio de un servicio externo, consultado fuera de la transacción | Propuesto |
 | [0013](#adr-0013--fotografías-en-un-almacenamiento-compatible-con-s3-rustfs) | Fotografías en un almacenamiento compatible con S3 (RustFS) | Propuesto |
+| [0014](#adr-0014--saldo-con-bloqueo-de-fila-y-clave-de-idempotencia) | Bloqueo de fila y `Idempotency-Key` en las operaciones de dinero | Propuesto |
+| [0015](#adr-0015--reportes-y-bitácora-alimentados-por-eventos) | Reporte diario y bitácora de auditoría que se actualizan con eventos | Propuesto |
 
 ---
 
@@ -250,6 +252,38 @@ Sesión del 3 de diciembre de 2026
 | Consecuencias positivas | Mismo código para AWS S3, RustFS, SeaweedFS o Garage: solo cambia el endpoint. Los contenedores de la API quedan sin estado. La prueba del adaptador corre contra un servidor S3 real (Testcontainers). |
 | Consecuencias negativas | Un contenedor más en Compose y en las pruebas. La subida va antes de la transacción: si falla el registro de la referencia, queda un objeto huérfano. La API sirve los bytes (más tráfico que una URL prefirmada). RustFS es joven; si da problemas, SeaweedFS es el plan B. |
 | Revisión | Con archivos grandes o mucho tráfico: URL prefirmadas de corta duración (`S3Presigner`) en lugar de pasar los bytes por la API; limpieza periódica de objetos huérfanos. |
+
+---
+
+## ADR-0014 — Saldo con bloqueo de fila y clave de idempotencia
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Dos operaciones simultáneas leían el mismo saldo y la segunda escritura borraba la primera (`ConcurrentOperationsIT` lo reproduce si se quita el bloqueo). Además, un cliente que no recibe la respuesta reintenta y repetía el depósito o el retiro. |
+| Alternativas | (a) Bloqueo optimista con `@Version`: no retiene la fila, pero obliga a reintentar o a devolver un conflicto. (b) Bloqueo pesimista `SELECT ... FOR UPDATE`: la segunda operación espera y lee el saldo actualizado. (c) Restar en una sola sentencia SQL: rápido, pero saca la regla de fondos del dominio. |
+| Decisión | (b) con `IAccountRepository.findByIdForUpdate`; con dos cuentas se bloquea siempre primero la de menor id. Los depósitos y retiros exigen la cabecera `Idempotency-Key`, que se guarda en el movimiento con una restricción única: repetir la misma operación devuelve 200 con el resultado original, y usar la clave en otra operación, 409. |
+| Consecuencias positivas | El saldo, el límite diario y el estado de la cuenta se comprueban y se escriben sin que otra operación los cambie en medio. Reintentar es seguro. |
+| Consecuencias negativas | Las operaciones de una misma cuenta van una por una. El cliente debe generar y conservar la clave. Las transferencias todavía no la usan. |
+| Revisión | Si una cuenta concentra muchas operaciones simultáneas (por ejemplo, la de una empresa), evaluar (a) o repartir el saldo. |
+
+---
+
+## ADR-0015 — Reportes y bitácora alimentados por eventos
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Un reporte que suma `movements` en cada consulta compite con las operaciones y conoce las tablas de otro módulo. La bitácora, si cada caso de uso la llama, se olvida con facilidad. |
+| Alternativas | (a) Consultar las tablas de `accounts`. (b) Mantener una tabla propia con los eventos que `accounts` ya publica. |
+| Decisión | (b). `reports` suma en `daily_activity` y `audit` escucha `DomainEvent`, la interfaz de todos los eventos públicos. La bitácora guarda usuario, `traceId` y el evento en JSON sin el correo. |
+| Consecuencias positivas | El reporte es una lectura simple y no toca `accounts`. Un evento nuevo queda auditado sin cambiar `audit`. Los dos módulos se pueden separar sin compartir base. |
+| Consecuencias negativas | El reporte va unos instantes atrás, por eso muestra `lastUpdatedAt`. Si el proceso cae entre el commit y el suscriptor, ese evento se pierde: con eventos en memoria no hay cómo recuperarlo. |
+| Revisión | Al separar servicios, publicar con Outbox y consumir de forma idempotente. |
 
 ---
 
