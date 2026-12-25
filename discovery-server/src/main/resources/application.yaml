@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: discovery-server
+
+server:
+  address: 127.0.0.1          # el panel y el registro no tienen autenticación: solo este equipo
+  port: 8761
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true         # /actuator/health/readiness, la que consulta el contenedor
