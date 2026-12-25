@@ -20,14 +20,10 @@ public class TokenSupport {
 
     @Bean
     JwtDecoder jwtDecoder(JwtSettings settings) {
-        return decoder(settings.secret(), "JWT_SECRET", settings.issuer());
-    }
-
-    static JwtDecoder decoder(String secret, String secretName, String issuer) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(secret, secretName))
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(settings.secret(), "JWT_SECRET"))
             .macAlgorithm(MacAlgorithm.HS256)
             .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(settings.issuer()));
         return decoder;
     }
 

@@ -115,6 +115,7 @@ services:
       PGUSER: ${DB_USER}
       PGPASSWORD: ${DB_PASSWORD}
       PGDATABASE: banking
+      CUSTOMERS_DB_PASSWORD: ${CUSTOMERS_DB_PASSWORD}
       NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD}
     volumes:
       - ./docker/postgres/create-databases.sh:/create-databases.sh:ro
