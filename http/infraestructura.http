@@ -1,0 +1,32 @@
+@gateway = http://127.0.0.1:8080
+
+# Eureka: http://127.0.0.1:8761    Configuracion de banking-api: http://127.0.0.1:8888/banking-api/default
+
+### 1. Estado por el Gateway -> 200. Con dos instancias, "instance" alterna
+GET {{gateway}}/api/v1/status
+
+### 2. Sin token -> 401 del Gateway, con traceId
+GET {{gateway}}/api/v1/customers
+
+### 3. Iniciar sesion como cajero (ruta publica) -> 200
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "cajero", "password": "Demo#2026"}
+
+> {% client.global.set("tellerToken", response.body.accessToken); %}
+
+### 4. Con token y un traceId propio -> 200; el mismo id aparece en los logs del Gateway y de la API
+GET {{gateway}}/api/v1/customers
+Authorization: Bearer {{tellerToken}}
+X-Trace-Id: demo-clase-001
+
+### 5. Rutas que el Gateway no publica -> 404
+GET {{gateway}}/actuator/refresh
+
+### 6. Configuracion que entrega Config Server -> 200
+GET http://127.0.0.1:8888/banking-api/default
+
+### 7. Despues de cambiar daily-limit en config-repo/banking-api.yaml: refrescar la API (directo al 8081) -> 200
+POST http://127.0.0.1:8081/actuator/refresh
+Authorization: Bearer {{tellerToken}}

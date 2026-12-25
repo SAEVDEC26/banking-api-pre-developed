@@ -1,18 +1,58 @@
-# Sistema completo para desarrollo: API (imagen de este Dockerfile), PostgreSQL, Mailpit y RustFS.
+# Sistema completo: infraestructura (Eureka, Config Server, Gateway), servicios, PostgreSQL, Mailpit y RustFS.
+# Solo el Gateway publica la API (127.0.0.1:8080); los servicios quedan dentro de la red de Compose.
 # El tipo de cambio se consulta a la API pública de Frankfurter (https://frankfurter.dev): requiere internet.
-# Las credenciales, la clave JWT y las claves de S3 se leen de .env (no se versiona; ver .env.example).
-#   docker compose up --build -d      docker compose ps      docker compose logs api
+# Las credenciales y las claves se leen de .env (no se versiona; ver .env.example).
+#   Todo en contenedores:             docker compose up --build -d --wait
+#   Solo apoyo, y las apps en el IDE: docker compose up -d postgres mailpit rustfs
+
+# Lo que comparten las aplicaciones Java. El límite de memoria evita que cada JVM tome la del equipo.
+x-app: &app
+  mem_limit: 512m
+  depends_on: &platform
+    discovery-server:
+      condition: service_healthy
+    config-server:
+      condition: service_healthy
+
+x-app-env: &app-env
+  EUREKA_URL: http://discovery-server:8761/eureka/
+  CONFIG_URL: http://config-server:8888
+  JWT_SECRET: ${JWT_SECRET}
+
 services:
-  api:
-    build: ./banking-api
+  discovery-server:
+    build: ./discovery-server
+    mem_limit: 512m
     ports:
-      - "127.0.0.1:8081:8081"          # solo en este equipo
+      - "127.0.0.1:8761:8761"          # panel de Eureka
+
+  config-server:
+    build: ./config-server
+    mem_limit: 384m
     environment:
+      CONFIG_REPO: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro   # editar un archivo aquí no exige reconstruir la imagen
+    ports:
+      - "127.0.0.1:8888:8888"
+
+  gateway:
+    <<: *app
+    build: ./gateway
+    environment:
+      <<: *app-env
+    ports:
+      - "127.0.0.1:8080:8080"          # única entrada
+
+  api:
+    <<: *app
+    build: ./banking-api
+    environment:
+      <<: *app-env
       SPRING_PROFILES_ACTIVE: docker,demo   # docker: JSON, 0.0.0.0, SMTP; demo: datos y usuarios ficticios
       DB_URL: jdbc:postgresql://postgres:5432/banking   # nombre del servicio, no localhost
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: 1025
       EXCHANGE_RATE_URL: ${EXCHANGE_RATE_URL:-https://api.frankfurter.dev}   # tipo de cambio: API pública
@@ -20,6 +60,7 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
     depends_on:                         # ordena el arranque; no reemplaza la readiness
+      <<: *platform
       postgres:
         condition: service_healthy
       mailpit:

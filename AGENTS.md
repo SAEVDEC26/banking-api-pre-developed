@@ -110,6 +110,14 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 28. Todo evento de un `core/moduleapi` implementa `shared/events/DomainEvent`: así queda en la bitácora. Los
     módulos `reports` y `audit` solo escuchan eventos; no consultan tablas ni contratos de otros módulos.
 
+29. El Gateway autentica y enruta por nombre lógico (`lb://<servicio>`); no contiene reglas de negocio ni de
+    autorización. Solo publica `/api/**`: `/internal/**`, Actuator y la documentación quedan dentro de la red.
+
+30. La configuración compartida vive en `config-repo/` y la entrega Config Server; nunca contiene secretos. Cada
+    aplicación conserva valores por defecto y debe poder arrancar sin Config Server.
+
+31. Toda petición lleva `X-Trace-Id`: lo crea el Gateway y cada servicio lo escribe en sus logs y lo propaga.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar

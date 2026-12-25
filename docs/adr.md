@@ -24,6 +24,8 @@ Sesión del 3 de diciembre de 2026
 | [0013](#adr-0013--fotografías-en-un-almacenamiento-compatible-con-s3-rustfs) | Fotografías en un almacenamiento compatible con S3 (RustFS) | Propuesto |
 | [0014](#adr-0014--saldo-con-bloqueo-de-fila-y-clave-de-idempotencia) | Bloqueo de fila y `Idempotency-Key` en las operaciones de dinero | Propuesto |
 | [0015](#adr-0015--reportes-y-bitácora-alimentados-por-eventos) | Reporte diario y bitácora de auditoría que se actualizan con eventos | Propuesto |
+| [0016](#adr-0016--entrada-única-con-spring-cloud-gateway-y-descubrimiento-con-eureka) | Entrada única con Gateway (JWT y `traceId`) y descubrimiento con Eureka | Propuesto |
+| [0017](#adr-0017--configuración-compartida-con-spring-cloud-config) | Config Server con una carpeta del repositorio, sin secretos | Propuesto |
 
 ---
 
@@ -284,6 +286,38 @@ Sesión del 3 de diciembre de 2026
 | Consecuencias positivas | El reporte es una lectura simple y no toca `accounts`. Un evento nuevo queda auditado sin cambiar `audit`. Los dos módulos se pueden separar sin compartir base. |
 | Consecuencias negativas | El reporte va unos instantes atrás, por eso muestra `lastUpdatedAt`. Si el proceso cae entre el commit y el suscriptor, ese evento se pierde: con eventos en memoria no hay cómo recuperarlo. |
 | Revisión | Al separar servicios, publicar con Outbox y consumir de forma idempotente. |
+
+---
+
+## ADR-0016 — Entrada única con Spring Cloud Gateway y descubrimiento con Eureka
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Al separar servicios, el cliente no debe conocer la dirección de cada uno, y las direcciones cambian con cada réplica o reinicio. |
+| Alternativas | (a) Un proxy con direcciones fijas (NGINX). (b) DNS de la plataforma (Compose o Kubernetes). (c) Eureka con Spring Cloud Gateway y LoadBalancer. |
+| Decisión | (c), con la variante Server WebMVC, el mismo modelo de servlets que los servicios. El Gateway publica solo `/api/**`, comprueba firma, expiración y emisor del JWT, y crea el `traceId`. Roles y dueño del dato los decide cada servicio, que vuelve a validar el token. |
+| Consecuencias positivas | El cliente usa una sola dirección. Una petición sin token válido no llega a los servicios. Agregar una réplica no exige cambiar configuración. |
+| Consecuencias negativas | Dos procesos más. El Gateway es un punto único de falla mientras tenga una sola instancia. El registro tarda unos segundos en reflejar una caída: por eso el Gateway traduce esos fallos a 503 o 504. |
+| Revisión | En Kubernetes, su DNS y sus Services reemplazan a Eureka. |
+
+---
+
+## ADR-0017 — Configuración compartida con Spring Cloud Config
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Con varios servicios, un mismo valor se repite en varios archivos, y cambiar una política del banco (el límite de retiro) obligaba a volver a desplegar. |
+| Alternativas | (a) Un archivo por servicio y variables de entorno. (b) Config Server con un repositorio Git. (c) Config Server con una carpeta (`native`). |
+| Decisión | (c) con `config-repo/`, versionada junto al código. La importación es opcional: cada servicio conserva valores por defecto y arranca aunque Config Server no responda. `POST /actuator/refresh` vuelve a leer la configuración sin reiniciar. Los secretos siguen en variables de entorno. |
+| Consecuencias positivas | Un solo lugar para lo compartido y cambios con historial en Git. |
+| Consecuencias negativas | Un proceso más; con dos réplicas hay que refrescar cada una. Solo cambian en caliente las propiedades enlazadas con `@ConfigurationProperties` y setters. |
+| Revisión | Si `config-repo` se mueve a otro repositorio, pasar a (b); si hay muchas réplicas, evaluar Spring Cloud Bus. |
 
 ---
 
