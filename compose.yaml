@@ -4,7 +4,7 @@
 #   docker compose up --build -d      docker compose ps      docker compose logs api
 services:
   api:
-    build: .
+    build: ./banking-api
     ports:
       - "127.0.0.1:8080:8080"          # solo en este equipo
     environment:

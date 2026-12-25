@@ -1,6 +1,8 @@
 # Banking API — reglas para agentes de código
 
 Proyecto didáctico: API bancaria en Java 25, Spring Boot 4.2, Spring Data JPA y PostgreSQL (Docker Compose).
+Cada aplicación vive en su carpeta con su propio `pom.xml` y su Maven Wrapper; los comandos se ejecutan dentro
+de esa carpeta. `compose.yaml`, `docs/`, `http/` y `.env` son comunes y están en la raíz.
 El esquema lo crean las migraciones de Flyway (`src/main/resources/db/migration`); las pruebas usan H2 en
 modo PostgreSQL con las mismas migraciones.
 Paquete raíz: `gt.edu.cunoc.banking`. Pruebas unitarias (`*Test`, sin Spring ni Docker): `.\mvnw.cmd test`;
