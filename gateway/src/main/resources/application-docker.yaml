@@ -1,0 +1,11 @@
+server:
+  address: 0.0.0.0
+
+eureka:
+  instance:
+    prefer-ip-address: true                # cada contenedor se anuncia con su IP en la red de Compose
+
+logging:
+  structured:
+    format:
+      console: ecs

@@ -1,0 +1,11 @@
+# Fuera del contexto de construcción: compilados locales, historial, secretos y archivos del IDE.
+target/
+out/
+.git/
+.idea/
+.vscode/
+.atl/
+.serena/
+.env
+.env.*
+*.log
