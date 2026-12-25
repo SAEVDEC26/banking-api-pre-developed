@@ -5,7 +5,6 @@ import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 // Composición de consultas: no es un módulo. Vive fuera de customers y accounts, solo usa lo que
 // cada uno publica en core/moduleapi y une las dos respuestas. Ningún módulo depende de ella.
@@ -20,8 +19,7 @@ public class ProfileWithAccountsComposition {
         this.accounts = accounts;
     }
 
-    // Una sola transacción de lectura: las dos consultas ven el mismo estado de la base de datos.
-    @Transactional(readOnly = true)
+    // Las dos consultas son independientes: ya no hay una transacción que las cubra.
     public ProfileWithAccountsResult execute(ProfileWithAccountsQuery query) {
         CustomerSummary customer = customers.findSummaryById(query.customerId())
             .orElseThrow(() -> new CustomerNotFoundException("Cliente no encontrado"));

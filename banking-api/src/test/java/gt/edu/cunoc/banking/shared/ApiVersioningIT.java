@@ -26,20 +26,20 @@ class ApiVersioningIT {
 
     @Test
     void versionOneIsServed() throws Exception {
-        mvc.perform(get("/api/v1/customers"))
+        mvc.perform(get("/api/v1/audit-events"))
             .andExpect(status().isOk());
     }
 
     @Test
     void unversionedBusinessPathNoLongerExists() throws Exception {
-        mvc.perform(get("/api/customers"))
+        mvc.perform(get("/api/audit-events"))
             .andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test
     void unsupportedVersionIsABadRequest() throws Exception {
-        mvc.perform(get("/api/v2/customers"))
+        mvc.perform(get("/api/v2/audit-events"))
             .andExpect(status().isBadRequest())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(400));
@@ -47,8 +47,8 @@ class ApiVersioningIT {
 
     // Las reglas de seguridad comparan "/api/v1/...": otra forma de escribir la versión 1 las evadiría.
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1.0/customers", "/api/v01/customers", "/api/vx/customers", "/api/version/customers",
-        "/api/%76%31.0/customers"})
+    @ValueSource(strings = {"/api/v1.0/audit-events", "/api/v01/audit-events", "/api/vx/audit-events", "/api/version/audit-events",
+        "/api/%76%31.0/audit-events"})
     void onlyOneSpellingOfTheVersionIsAccepted(String path) throws Exception {
         mvc.perform(get(URI.create(path)))
             .andExpect(status().isBadRequest());

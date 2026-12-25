@@ -32,7 +32,6 @@
 		<jacoco.version>0.8.16</jacoco.version>
 		<archunit.version>1.5.1</archunit.version>
 		<wiremock.version>3.13.3</wiremock.version>
-		<aws-sdk.version>2.61.3</aws-sdk.version>
 		<openpdf.version>4.0.1</openpdf.version>
 		<!-- Mínimo de líneas cubiertas de la lógica de negocio (mismo criterio que el Proyecto 1). -->
 		<jacoco.line.minimum>0.50</jacoco.line.minimum>
@@ -44,14 +43,6 @@
 				<groupId>org.springframework.cloud</groupId>
 				<artifactId>spring-cloud-dependencies</artifactId>
 				<version>${spring-cloud.version}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-			<!-- AWS SDK for Java v2: el BOM alinea las versiones de todos sus módulos. -->
-			<dependency>
-				<groupId>software.amazon.awssdk</groupId>
-				<artifactId>bom</artifactId>
-				<version>${aws-sdk.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -105,26 +96,6 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-rabbitmq</artifactId>
-		</dependency>
-		<!-- Cliente S3: sirve para AWS S3 y para cualquier servidor compatible (RustFS, SeaweedFS, Garage). -->
-		<dependency>
-			<groupId>software.amazon.awssdk</groupId>
-			<artifactId>s3</artifactId>
-			<exclusions>
-				<!-- Se usa el cliente HTTP del JDK (url-connection-client); sin Apache ni Netty. -->
-				<exclusion>
-					<groupId>software.amazon.awssdk</groupId>
-					<artifactId>apache-client</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>software.amazon.awssdk</groupId>
-					<artifactId>netty-nio-client</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>
-		<dependency>
-			<groupId>software.amazon.awssdk</groupId>
-			<artifactId>url-connection-client</artifactId>
 		</dependency>
 		<!-- PDF construido desde código (fork libre de iText 4; licencia LGPL/MPL). La 4.x requiere Java 25. -->
 		<dependency>

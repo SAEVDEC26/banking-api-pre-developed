@@ -56,10 +56,10 @@ class GatewayRoutingIT {
     void routesApiByLogicalNameWithTokenAndTraceId() throws Exception {
         String token = TestJwt.bearer("banking-api", 60);
 
-        HttpResponse<String> response = get("/api/v1/customers?page=0", token);
+        HttpResponse<String> response = get("/api/v1/audit-events?page=0", token);
 
         assertThat(RECEIVED).hasSize(1);
-        assertThat(RECEIVED.getFirst().path()).isEqualTo("/api/v1/customers?page=0");
+        assertThat(RECEIVED.getFirst().path()).isEqualTo("/api/v1/audit-events?page=0");
         assertThat(RECEIVED.getFirst().authorization()).isEqualTo(token);
         // El cliente y el servicio ven el mismo traceId, y la cabecera no se repite.
         assertThat(response.headers().allValues("X-Trace-Id")).containsExactly(RECEIVED.getFirst().traceId());
@@ -72,7 +72,7 @@ class GatewayRoutingIT {
     void anInvalidTokenNeverReachesTheService() throws Exception {
         for (String invalid : List.of("Bearer no-es-un-token", TestJwt.bearer("banking-api", -600),
                 TestJwt.bearer("otro-emisor", 60))) {
-            HttpResponse<String> response = get("/api/v1/customers", invalid);
+            HttpResponse<String> response = get("/api/v1/audit-events", invalid);
             assertThat(response.statusCode()).isEqualTo(401);
             assertThat(response.body()).contains("Se requiere un token válido", "traceId");
         }

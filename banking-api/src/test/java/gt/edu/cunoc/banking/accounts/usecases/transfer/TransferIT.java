@@ -1,7 +1,6 @@
 package gt.edu.cunoc.banking.accounts.usecases.transfer;
 
 import static gt.edu.cunoc.banking.TestTokens.customer;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
+import gt.edu.cunoc.banking.FakeCustomers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +26,9 @@ import org.springframework.context.annotation.Import;
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 class TransferIT {
+
+    @Autowired
+    private FakeCustomers customers;
 
     @Autowired
     private MockMvc mvc;
@@ -98,14 +101,7 @@ class TransferIT {
 
     // No hay operación de depósito: el saldo inicial de la prueba se fija directamente en la base.
     private long openAccountWithBalance(String email, String balance) throws Exception {
-        String customer = mvc.perform(post("/api/v1/customers")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "Cliente Prueba", "email": "%s"}
-                    """.formatted(email)))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        Number customerId = JsonPath.read(customer, "$.id");
+        Number customerId = customers.register("Cliente de Prueba", "cuenta-" + UUID.randomUUID() + "@example.test").id();
         String account = mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

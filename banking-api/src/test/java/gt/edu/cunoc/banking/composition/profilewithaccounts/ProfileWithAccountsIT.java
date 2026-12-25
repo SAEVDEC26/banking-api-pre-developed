@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import gt.edu.cunoc.banking.FakeCustomers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +20,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 class ProfileWithAccountsIT {
+
+    @Autowired
+    private FakeCustomers customers;
 
     @Autowired
     private MockMvc mvc;
@@ -69,15 +73,8 @@ class ProfileWithAccountsIT {
             .andExpect(jsonPath("$.errors[0].message").value("El identificador debe ser positivo"));
     }
 
-    private long createCustomer(String name, String email) throws Exception {
-        String body = mvc.perform(post("/api/v1/customers")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "%s", "email": "%s"}
-                    """.formatted(name, email)))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+    private long createCustomer(String name, String email) {
+        return customers.register(name, email).id();
     }
 
     private long openAccount(long customerId, String type) throws Exception {

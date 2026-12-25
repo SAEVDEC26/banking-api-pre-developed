@@ -14,6 +14,14 @@ spring:
               uri: lb://notifications-service
               predicates:
                 - Path=/api/v1/notifications
+            - id: accounts-and-profile     # cuentas de un cliente: todavía las atiende banking-api
+              uri: lb://banking-api
+              predicates:
+                - Path=/api/v1/customers/*/accounts,/api/v1/customers/*/profile-with-accounts
+            - id: customers
+              uri: lb://customers-service
+              predicates:
+                - Path=/api/v1/customers/**
             - id: banking-api
               uri: lb://banking-api        # nombre lógico en Eureka, no un host
               predicates:

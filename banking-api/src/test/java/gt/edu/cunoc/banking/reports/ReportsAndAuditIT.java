@@ -5,15 +5,19 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import gt.edu.cunoc.banking.FakeCustomers;
 import gt.edu.cunoc.banking.RabbitTestConfiguration;
 import gt.edu.cunoc.banking.TestTokens;
+import gt.edu.cunoc.banking.shared.messaging.EventEnvelope;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +27,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.json.JsonMapper;
 
 // El reporte diario y la bitácora se llenan solo con eventos: ningún caso de uso los llama.
 // La bitácora los recibe por RabbitMQ, así que hay que esperar a que lleguen.
@@ -36,10 +41,18 @@ class ReportsAndAuditIT {
     @Autowired
     private MockMvc mvc;
 
+    @Autowired
+    private FakeCustomers customers;
+
+    @Autowired
+    private RabbitTemplate rabbit;
+
+    @Autowired
+    private JsonMapper json;
+
     @Test
     void aDepositUpdatesTheReportAndTheAuditLog() throws Exception {
-        Integer customer = idOf(postJson("/api/v1/customers",
-            "{\"name\": \"Rita Reporte\", \"email\": \"rita.reporte@example.test\"}"));
+        Long customer = customers.register("Rita Reporte", "rita.reporte@example.test").id();
         Integer account = idOf(postJson("/api/v1/accounts",
             "{\"customerId\": %d, \"type\": \"SAVINGS\", \"currency\": \"USD\"}".formatted(customer)));
 
@@ -63,20 +76,19 @@ class ReportsAndAuditIT {
             .andExpect(jsonPath("$.content[0].traceId").isNotEmpty())
             .andExpect(jsonPath("$.content[0].event.amount").value(50.25)));
         audit(null)
-            .andExpect(jsonPath("$.content[*].eventType", hasItem("AccountOpened")))
-            .andExpect(jsonPath("$.content[*].eventType", hasItem("CustomerRegistered")));
+            .andExpect(jsonPath("$.content[*].eventType", hasItem("AccountOpened")));
     }
 
+    // CustomerUpdated lo publica customers-service: aquí llega ya como mensaje.
     @Test
-    void changingTheEmailIsRecordedWithoutTheEmail() throws Exception {
-        Integer customer = idOf(postJson("/api/v1/customers",
-            "{\"name\": \"Saul Cambio\", \"email\": \"saul.cambio@example.test\"}"));
-        mvc.perform(put("/api/v1/customers/{id}", customer).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\": \"Saul Cambio\", \"email\": \"saul.nuevo@example.test\"}"))
-            .andExpect(status().isOk());
+    void anEventFromAnotherServiceIsRecordedWithoutTheEmail() throws Exception {
+        rabbit.convertAndSend("banking.events", "customer.updated", new EventEnvelope(UUID.randomUUID(),
+            "CustomerUpdated", 1, Instant.now(), "traza-de-prueba", "cajero", json.readTree("""
+                {"customerId": 7, "name": "Saul Cambio", "email": "saul.nuevo@example.test"}""")));
 
         await().untilAsserted(() -> audit("CustomerUpdated")
-            .andExpect(jsonPath("$.content[0].event.customerId").value(customer)));
+            .andExpect(jsonPath("$.content[0].event.customerId").value(7))
+            .andExpect(jsonPath("$.content[0].traceId").value("traza-de-prueba")));
         String entries = audit("CustomerUpdated").andReturn().getResponse().getContentAsString();
         assertThat(entries).doesNotContain("saul.nuevo");
     }

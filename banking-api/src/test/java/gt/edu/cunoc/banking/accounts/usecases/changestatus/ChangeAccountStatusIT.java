@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import gt.edu.cunoc.banking.TestTokens;
+import java.util.UUID;
+import gt.edu.cunoc.banking.FakeCustomers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,14 +25,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class ChangeAccountStatusIT {
 
     @Autowired
+    private FakeCustomers customers;
+
+    @Autowired
     private MockMvc mvc;
 
     @Test
     void aBlockedAccountDoesNotAcceptDeposits() throws Exception {
-        String customer = mvc.perform(post("/api/v1/customers").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\": \"Cliente Estado\", \"email\": \"cliente.estado@example.test\"}"))
-            .andReturn().getResponse().getContentAsString();
-        Integer customerId = JsonPath.read(customer, "$.id");
+        Long customerId = customers.register("Cliente de Prueba", "cuenta-" + UUID.randomUUID() + "@example.test").id();
         String opened = mvc.perform(post("/api/v1/accounts").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"customerId\": %d, \"type\": \"SAVINGS\"}".formatted(customerId)))
             .andExpect(jsonPath("$.status").value("ACTIVE"))

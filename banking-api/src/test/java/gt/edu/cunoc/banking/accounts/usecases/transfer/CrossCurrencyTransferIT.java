@@ -17,6 +17,8 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
+import gt.edu.cunoc.banking.FakeCustomers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +48,9 @@ class CrossCurrencyTransferIT {
     static void exchangeRateUrl(DynamicPropertyRegistry registry) {
         registry.add("banking.exchange-rate.base-url", frankfurter::baseUrl);
     }
+
+    @Autowired
+    private FakeCustomers customers;
 
     @Autowired
     private MockMvc mvc;
@@ -117,14 +122,7 @@ class CrossCurrencyTransferIT {
 
     // Abre la cuenta por la API con su moneda; el saldo inicial se fija en la base (no hay depósitos).
     private long account(String email, String currency, String balance) throws Exception {
-        String customer = mvc.perform(post("/api/v1/customers")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "Cliente Divisas", "email": "%s"}
-                    """.formatted(email)))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        long customerId = ((Number) JsonPath.read(customer, "$.id")).longValue();
+        long customerId = customers.register("Cliente de Prueba", "cuenta-" + UUID.randomUUID() + "@example.test").id();
         String account = mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import gt.edu.cunoc.banking.FakeCustomers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +20,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest
 @AutoConfigureMockMvc
 class RegisterUserIT {
+
+    @Autowired
+    private FakeCustomers customers;
 
     @Autowired
     private MockMvc mvc;
@@ -41,10 +45,10 @@ class RegisterUserIT {
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String token = "Bearer " + JsonPath.read(login, "$.accessToken");
 
-        mvc.perform(get("/api/v1/customers/{id}", customerId).header("Authorization", token))
+        mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", customerId).header("Authorization", token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.email").value("nora.nueva@example.test"));
-        mvc.perform(get("/api/v1/customers").header("Authorization", token)).andExpect(status().isForbidden());
+            .andExpect(jsonPath("$.customer.email").value("nora.nueva@example.test"));
+        mvc.perform(get("/api/v1/audit-events").header("Authorization", token)).andExpect(status().isForbidden());
     }
 
     @Test

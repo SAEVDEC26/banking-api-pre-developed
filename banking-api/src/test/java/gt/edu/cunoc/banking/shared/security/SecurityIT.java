@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import gt.edu.cunoc.banking.FakeCustomers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +25,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityIT {
+
+    @Autowired
+    private FakeCustomers customers;
 
     @Autowired
     private MockMvc mvc;
@@ -42,7 +46,7 @@ class SecurityIT {
             .andReturn().getResponse().getContentAsString();
         String token = JsonPath.read(body, "$.accessToken");
 
-        mvc.perform(get("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/audit-events").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
             .andExpect(status().isOk());
     }
 
@@ -66,18 +70,18 @@ class SecurityIT {
 
     @Test
     void requestWithoutTokenIs401ProblemDetails() throws Exception {
-        mvc.perform(get("/api/v1/customers"))
+        mvc.perform(get("/api/v1/audit-events"))
             .andExpect(status().isUnauthorized())
             .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(401))
-            .andExpect(jsonPath("$.instance").value("/api/v1/customers"))
+            .andExpect(jsonPath("$.instance").value("/api/v1/audit-events"))
             .andExpect(jsonPath("$.traceId").exists());
     }
 
     @Test
     void tamperedTokenIs401() throws Exception {
-        mvc.perform(get("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, "Bearer abc.def.ghi"))
+        mvc.perform(get("/api/v1/audit-events").header(HttpHeaders.AUTHORIZATION, "Bearer abc.def.ghi"))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.type").value("https://banking.example/problems/unauthorized"));
     }
@@ -87,23 +91,13 @@ class SecurityIT {
         long own = createCustomer("duena.datos@example.com");
         long other = createCustomer("ajeno.datos@example.com");
 
-        mvc.perform(get("/api/v1/customers/{id}", own).with(customer(own)))
+        mvc.perform(get("/api/v1/customers/{id}/accounts", own).with(customer(own)))
             .andExpect(status().isOk());
-        mvc.perform(get("/api/v1/customers/{id}", other).with(customer(own)))
+        mvc.perform(get("/api/v1/customers/{id}/accounts", other).with(customer(own)))
             .andExpect(status().isForbidden())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://banking.example/problems/forbidden"))
-            .andExpect(jsonPath("$.instance").value("/api/v1/customers/" + other));
-    }
-
-    @Test
-    void customerCannotRegisterCustomers() throws Exception {
-        mvc.perform(post("/api/v1/customers").with(customer(1L))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "Sin Permiso", "email": "sin.permiso@example.com"}
-                    """))
-            .andExpect(status().isForbidden());
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers/" + other + "/accounts"));
     }
 
     @Test
@@ -135,15 +129,8 @@ class SecurityIT {
             .update();
     }
 
-    private long createCustomer(String email) throws Exception {
-        String body = mvc.perform(post("/api/v1/customers").with(teller())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "Cliente Seguridad", "email": "%s"}
-                    """.formatted(email)))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+    private long createCustomer(String email) {
+        return customers.register("Cliente de Prueba", email).id();
     }
 
     private long openAccount(long customerId) throws Exception {

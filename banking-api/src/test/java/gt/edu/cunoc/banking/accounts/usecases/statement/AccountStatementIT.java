@@ -16,6 +16,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import gt.edu.cunoc.banking.FakeCustomers;
 import org.junit.jupiter.api.Test;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
@@ -34,6 +36,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 class AccountStatementIT {
 
     private static final LocalDate TODAY = LocalDate.now(ZoneId.of("America/Guatemala"));
+
+    @Autowired
+    private FakeCustomers customers;
 
     @Autowired
     private MockMvc mvc;
@@ -129,14 +134,7 @@ class AccountStatementIT {
 
     // No hay operación de depósito: el saldo inicial de la prueba se fija directamente en la base.
     private long openAccountWithBalance(String email, String balance) throws Exception {
-        String customer = mvc.perform(post("/api/v1/customers")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name": "Cliente Prueba", "email": "%s"}
-                    """.formatted(email)))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        Number customerId = JsonPath.read(customer, "$.id");
+        Number customerId = customers.register("Cliente de Prueba", "cuenta-" + UUID.randomUUID() + "@example.test").id();
         String account = mvc.perform(post("/api/v1/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

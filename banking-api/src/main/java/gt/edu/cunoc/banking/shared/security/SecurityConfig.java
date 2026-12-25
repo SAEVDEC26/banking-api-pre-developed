@@ -43,8 +43,8 @@ public class SecurityConfig {
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/actuator/**").hasRole("TELLER")
                 // TELLER, o el CUSTOMER dueño del cliente {id}
-                .requestMatchers(HttpMethod.GET, "/api/v1/customers/{id}", "/api/v1/customers/{id}/accounts",
-                    "/api/v1/customers/{id}/profile-with-accounts", "/api/v1/customers/{id}/photo")
+                .requestMatchers(HttpMethod.GET, "/api/v1/customers/{id}/accounts",
+                    "/api/v1/customers/{id}/profile-with-accounts")
                 .access((authentication, context) -> new AuthorizationDecision(
                     owner.isTeller(authentication.get())
                         || owner.ownsCustomer(authentication.get(), context.getVariables().get("id"))))
@@ -55,8 +55,7 @@ public class SecurityConfig {
                         || owner.ownsAccount(authentication.get(), context.getVariables().get("id"))))
                 // El dueño de la cuenta de origen se comprueba en TransferEndpoint (viene en el cuerpo).
                 .requestMatchers(HttpMethod.POST, "/api/v1/transfers").hasRole("CUSTOMER")
-                .requestMatchers("/api/v1/customers", "/api/v1/customers/**", "/api/v1/accounts",
-                    "/api/v1/accounts/**", "/api/v1/reports/**", "/api/v1/audit-events").hasRole("TELLER")
+                .requestMatchers("/api/v1/accounts", "/api/v1/accounts/**", "/api/v1/reports/**", "/api/v1/audit-events").hasRole("TELLER")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken()))
