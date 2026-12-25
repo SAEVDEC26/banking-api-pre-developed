@@ -1,7 +1,6 @@
 package gt.edu.cunoc.banking.shared.security;
 
 import static gt.edu.cunoc.banking.TestTokens.customer;
-import static gt.edu.cunoc.banking.TestTokens.teller;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -91,28 +90,13 @@ class SecurityIT {
         long own = createCustomer("duena.datos@example.com");
         long other = createCustomer("ajeno.datos@example.com");
 
-        mvc.perform(get("/api/v1/customers/{id}/accounts", own).with(customer(own)))
+        mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", own).with(customer(own)))
             .andExpect(status().isOk());
-        mvc.perform(get("/api/v1/customers/{id}/accounts", other).with(customer(own)))
+        mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", other).with(customer(own)))
             .andExpect(status().isForbidden())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://banking.example/problems/forbidden"))
-            .andExpect(jsonPath("$.instance").value("/api/v1/customers/" + other + "/accounts"));
-    }
-
-    @Test
-    void customerCannotTransferFromAnotherCustomersAccount() throws Exception {
-        long owner = createCustomer("duena.cuenta@example.com");
-        long intruder = createCustomer("intruso.cuenta@example.com");
-        long account = openAccount(owner);
-
-        mvc.perform(post("/api/v1/transfers").with(customer(intruder))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"sourceAccountId": %d, "targetAccountId": %d, "amount": 1.00}
-                    """.formatted(account, openAccount(intruder))))
-            .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.type").value("https://banking.example/problems/forbidden"));
+            .andExpect(jsonPath("$.instance").value("/api/v1/customers/" + other + "/profile-with-accounts"));
     }
 
     private org.springframework.test.web.servlet.RequestBuilder login(String username, String password) {
@@ -131,16 +115,5 @@ class SecurityIT {
 
     private long createCustomer(String email) {
         return customers.register("Cliente de Prueba", email).id();
-    }
-
-    private long openAccount(long customerId) throws Exception {
-        String body = mvc.perform(post("/api/v1/accounts").with(teller())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"customerId": %d, "type": "SAVINGS"}
-                    """.formatted(customerId)))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 }

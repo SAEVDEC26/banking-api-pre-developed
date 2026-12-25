@@ -1,4 +1,4 @@
 /**
- * Contrato público del módulo accounts para otros módulos y composiciones. Es lo único del módulo que se puede usar desde afuera.
+ * Lo que este servicio necesita de accounts-service: el mismo contrato que usaba cuando accounts era un módulo.
  */
 package gt.edu.cunoc.banking.accounts.core.moduleapi;

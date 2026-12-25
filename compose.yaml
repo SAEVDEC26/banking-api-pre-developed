@@ -57,11 +57,26 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/banking   # nombre del servicio, no localhost
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
-      EXCHANGE_RATE_URL: ${EXCHANGE_RATE_URL:-https://api.frankfurter.dev}   # tipo de cambio: API pública
     depends_on:                         # ordena el arranque; no reemplaza la readiness
       <<: *platform
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  accounts-service:
+    <<: *app
+    build: ./accounts-service
+    environment:
+      <<: *app-env
+      SPRING_PROFILES_ACTIVE: docker,demo
+      DB_HOST: postgres
+      ACCOUNTS_DB_PASSWORD: ${ACCOUNTS_DB_PASSWORD}
+      EXCHANGE_RATE_URL: ${EXCHANGE_RATE_URL:-https://api.frankfurter.dev}   # tipo de cambio: API pública
+    depends_on:
+      <<: *platform
+      databases:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
 

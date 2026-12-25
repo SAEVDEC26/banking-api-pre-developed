@@ -32,7 +32,6 @@
 		<jacoco.version>0.8.16</jacoco.version>
 		<archunit.version>1.5.1</archunit.version>
 		<wiremock.version>3.13.3</wiremock.version>
-		<openpdf.version>4.0.1</openpdf.version>
 		<!-- Mínimo de líneas cubiertas de la lógica de negocio (mismo criterio que el Proyecto 1). -->
 		<jacoco.line.minimum>0.50</jacoco.line.minimum>
 	</properties>
@@ -96,12 +95,6 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-rabbitmq</artifactId>
-		</dependency>
-		<!-- PDF construido desde código (fork libre de iText 4; licencia LGPL/MPL). La 4.x requiere Java 25. -->
-		<dependency>
-			<groupId>com.github.librepdf</groupId>
-			<artifactId>openpdf</artifactId>
-			<version>${openpdf.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

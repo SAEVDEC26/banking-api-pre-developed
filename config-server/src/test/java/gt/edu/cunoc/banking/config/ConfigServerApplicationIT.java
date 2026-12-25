@@ -19,7 +19,7 @@ class ConfigServerApplicationIT {
     @Test
     void servesTheSharedAndTheServiceConfiguration() throws Exception {
         HttpResponse<String> config = HttpClient.newHttpClient().send(
-            HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/banking-api/default")).build(),
+            HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/accounts-service/default")).build(),
             HttpResponse.BodyHandlers.ofString());
 
         assertThat(config.statusCode()).isEqualTo(200);

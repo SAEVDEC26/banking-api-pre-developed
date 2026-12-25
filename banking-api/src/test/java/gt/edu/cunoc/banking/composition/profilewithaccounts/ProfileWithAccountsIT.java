@@ -1,13 +1,15 @@
 package gt.edu.cunoc.banking.composition.profilewithaccounts;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.jayway.jsonpath.JsonPath;
 import gt.edu.cunoc.banking.FakeCustomers;
+import gt.edu.cunoc.banking.FakeAccounts;
+import gt.edu.cunoc.banking.accounts.core.moduleapi.AccountSummary;
+import java.math.BigDecimal;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +22,11 @@ import org.springframework.security.test.context.support.WithMockUser;
 @AutoConfigureMockMvc
 @WithMockUser(roles = "TELLER")   // estas pruebas actúan como cajero; las de dueño usan TestTokens
 class ProfileWithAccountsIT {
+
+    private final AtomicLong ids = new AtomicLong();
+
+    @Autowired
+    private FakeAccounts accounts;
 
     @Autowired
     private FakeCustomers customers;
@@ -77,14 +84,9 @@ class ProfileWithAccountsIT {
         return customers.register(name, email).id();
     }
 
-    private long openAccount(long customerId, String type) throws Exception {
-        String body = mvc.perform(post("/api/v1/accounts")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"customerId": %d, "type": "%s"}
-                    """.formatted(customerId, type)))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+    private long openAccount(long customerId, String type) {
+        long id = ids.incrementAndGet();
+        accounts.open(customerId, new AccountSummary(id, type, new BigDecimal("0.00"), "GTQ", "ACTIVE"));
+        return id;
     }
 }

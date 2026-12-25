@@ -14,10 +14,14 @@ spring:
               uri: lb://notifications-service
               predicates:
                 - Path=/api/v1/notifications
-            - id: accounts-and-profile     # cuentas de un cliente: todavía las atiende banking-api
+            - id: profile                  # une cliente y cuentas: lo compone banking-api
               uri: lb://banking-api
               predicates:
-                - Path=/api/v1/customers/*/accounts,/api/v1/customers/*/profile-with-accounts
+                - Path=/api/v1/customers/*/profile-with-accounts
+            - id: accounts
+              uri: lb://accounts-service
+              predicates:
+                - Path=/api/v1/customers/*/accounts,/api/v1/accounts/**,/api/v1/transfers
             - id: customers
               uri: lb://customers-service
               predicates:

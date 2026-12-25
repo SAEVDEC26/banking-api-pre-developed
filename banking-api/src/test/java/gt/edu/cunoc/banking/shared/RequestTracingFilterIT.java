@@ -28,23 +28,23 @@ class RequestTracingFilterIT {
 
     @Test
     void logsMethodPathStatusAndTraceIdOfEachRequest(CapturedOutput output) throws Exception {
-        String traceId = mvc.perform(get("/api/v1/customers/999/accounts"))
+        String traceId = mvc.perform(get("/api/v1/customers/999/profile-with-accounts"))
             .andExpect(status().isNotFound())
             .andReturn().getResponse().getHeader("X-Trace-Id");
 
         assertThat(output).containsPattern(
-            "\\[" + traceId + "\\].*GET /api/v1/customers/999/accounts -> 404 \\(\\d+ ms\\)");
+            "\\[" + traceId + "\\].*GET /api/v1/customers/999/profile-with-accounts -> 404 \\(\\d+ ms\\)");
     }
 
     @Test
     void generatesTraceIdAndAddsItToProblemDetails() throws Exception {
-        MvcResult result = mvc.perform(get("/api/v1/customers/999/accounts"))
+        MvcResult result = mvc.perform(get("/api/v1/customers/999/profile-with-accounts"))
             .andExpect(status().isNotFound())
             .andExpect(header().string("X-Trace-Id", org.hamcrest.Matchers.matchesPattern("[0-9a-f]{32}")))
             .andReturn();
 
         String traceId = result.getResponse().getHeader("X-Trace-Id");
-        mvc.perform(get("/api/v1/customers/999/accounts").header("X-Trace-Id", traceId))
+        mvc.perform(get("/api/v1/customers/999/profile-with-accounts").header("X-Trace-Id", traceId))
             .andExpect(jsonPath("$.traceId").value(traceId));
     }
 

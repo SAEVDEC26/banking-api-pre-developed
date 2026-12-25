@@ -31,7 +31,7 @@ class GatewayRoutesIT {
 
     @DynamicPropertySource
     static void instances(DynamicPropertyRegistry registry) throws Exception {
-        for (String name : List.of("banking-api", "customers-service", "notifications-service")) {
+        for (String name : List.of("banking-api", "accounts-service", "customers-service", "notifications-service")) {
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.createContext("/", exchange -> {
                 exchange.sendResponseHeaders(200, name.length());
@@ -55,12 +55,13 @@ class GatewayRoutesIT {
         "/api/v1/customers,                          customers-service",
         "/api/v1/customers/1,                        customers-service",
         "/api/v1/customers/1/photo,                  customers-service",
-        "/api/v1/customers/1/accounts,               banking-api",
+        "/api/v1/customers/1/accounts,               accounts-service",
         "/api/v1/customers/1/profile-with-accounts,  banking-api",
         "/api/v1/notifications,                      notifications-service",
         "/api/v1/reports/daily-activity,             banking-api",
         "/api/v1/audit-events,                       banking-api",
-        "/api/v1/accounts/1/statement,               banking-api"
+        "/api/v1/accounts/1/statement,               accounts-service",
+        "/api/v1/transfers,                          accounts-service"
     })
     void sendsEachPathToItsService(String path, String service) throws Exception {
         HttpResponse<String> response = HttpClient.newHttpClient().send(

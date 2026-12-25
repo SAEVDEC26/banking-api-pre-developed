@@ -1,6 +1,6 @@
 @gateway = http://127.0.0.1:8080
 
-# Eureka: http://127.0.0.1:8761    Configuracion de banking-api: http://127.0.0.1:8888/banking-api/default
+# Eureka: http://127.0.0.1:8761    Configuracion de accounts-service: http://127.0.0.1:8888/accounts-service/default
 
 ### 1. Estado por el Gateway -> 200. Con dos instancias, "instance" alterna
 GET {{gateway}}/api/v1/status
@@ -25,8 +25,8 @@ X-Trace-Id: demo-clase-001
 GET {{gateway}}/actuator/refresh
 
 ### 6. Configuracion que entrega Config Server -> 200
-GET http://127.0.0.1:8888/banking-api/default
+GET http://127.0.0.1:8888/accounts-service/default
 
-### 7. Despues de cambiar daily-limit en config-repo/banking-api.yaml: refrescar la API (directo al 8081) -> 200
-POST http://127.0.0.1:8081/actuator/refresh
+### 7. Despues de cambiar daily-limit en config-repo/accounts-service.yaml: refrescar accounts-service (directo al 8083) -> 200
+POST http://127.0.0.1:8083/actuator/refresh
 Authorization: Bearer {{tellerToken}}
