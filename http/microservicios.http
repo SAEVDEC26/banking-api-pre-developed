@@ -1,0 +1,39 @@
+### Llamadas entre servicios y resiliencia. Todo entra por el Gateway (8080).
+@gateway = http://127.0.0.1:8080
+
+### 1. Token de Lucía (cliente 1)
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "lucia", "password": "Demo#2026"}
+
+> {% client.global.set("luciaToken", response.body.accessToken); %}
+
+### 2. Token del cajero
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "cajero", "password": "Demo#2026"}
+
+> {% client.global.set("tellerToken", response.body.accessToken); %}
+
+### 3. Perfil: banking-api pregunta a customers-service y a accounts-service.
+# Con accounts-service detenido: 200 con "accountsAvailable": false. La primera tarda; con el circuito abierto, no.
+GET {{gateway}}/api/v1/customers/1/profile-with-accounts
+Authorization: Bearer {{luciaToken}}
+
+### 4. Abrir cuenta: accounts-service pregunta a customers-service si el cliente existe.
+# Con customers-service detenido: 503, porque no se puede suponer que existe.
+POST {{gateway}}/api/v1/accounts
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{"customerId": 1, "type": "SAVINGS"}
+
+### 5. Las rutas internas no se publican: 404
+GET http://127.0.0.1:8080/internal/v1/customers/1
+Authorization: Bearer {{tellerToken}}
+
+### 6. Estado de los circuitos de banking-api (directo, solo cajero y solo desde el IDE)
+GET http://127.0.0.1:8081/actuator/circuitbreakers
+Authorization: Bearer {{tellerToken}}

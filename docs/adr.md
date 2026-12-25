@@ -26,6 +26,10 @@ Sesión del 3 de diciembre de 2026
 | [0015](#adr-0015--reportes-y-bitácora-alimentados-por-eventos) | Reporte diario y bitácora de auditoría que se actualizan con eventos | Propuesto |
 | [0016](#adr-0016--entrada-única-con-spring-cloud-gateway-y-descubrimiento-con-eureka) | Entrada única con Gateway (JWT y `traceId`) y descubrimiento con Eureka | Propuesto |
 | [0017](#adr-0017--configuración-compartida-con-spring-cloud-config) | Config Server con una carpeta del repositorio, sin secretos | Propuesto |
+| [0018](#adr-0018--eventos-entre-servicios-con-rabbitmq) | RabbitMQ con un exchange `topic` y una cola por consumidor | Propuesto |
+| [0019](#adr-0019--una-base-de-datos-por-servicio) | Una base y un usuario por servicio en el mismo PostgreSQL | Propuesto |
+| [0020](#adr-0020--llamadas-entre-servicios-con-un-token-propio) | Token de servicio de un minuto y con destinatario en `/internal/**` | Propuesto |
+| [0021](#adr-0021--resiliencia-en-las-llamadas-http-con-resilience4j) | Tiempos límite, reintentos solo en consultas y Circuit Breaker | Propuesto |
 
 ---
 
@@ -318,6 +322,70 @@ Sesión del 3 de diciembre de 2026
 | Consecuencias positivas | Un solo lugar para lo compartido y cambios con historial en Git. |
 | Consecuencias negativas | Un proceso más; con dos réplicas hay que refrescar cada una. Solo cambian en caliente las propiedades enlazadas con `@ConfigurationProperties` y setters. |
 | Revisión | Si `config-repo` se mueve a otro repositorio, pasar a (b); si hay muchas réplicas, evaluar Spring Cloud Bus. |
+
+---
+
+## ADR-0018 — Eventos entre servicios con RabbitMQ
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Los eventos de Spring solo llegan dentro del mismo proceso. Al separar `notifications`, `customers` y `accounts`, el reporte, la bitácora y las notificaciones los necesitan desde otro. |
+| Alternativas | (a) Llamar por HTTP a cada interesado. (b) RabbitMQ. (c) Kafka. |
+| Decisión | (b): un exchange `banking.events` de tipo `topic` y una cola durable por consumidor. Todo mensaje viaja en `EventEnvelope`: id, tipo, versión, fecha, actor, `correlationId` y contenido. No se usa DLQ: agotados los reintentos, el mensaje se descarta y queda el error en el log. |
+| Consecuencias positivas | Quien publica no conoce a quien escucha; un consumidor detenido recibe sus mensajes al volver. |
+| Consecuencias negativas | Consistencia eventual y entrega "al menos una vez": puede haber duplicados. Un mensaje que siempre falla se pierde, salvo el registro en el log. |
+| Revisión | Si perder un mensaje fallido no es aceptable, agregar una DLQ; si hace falta volver a leer eventos pasados, evaluar Kafka. |
+
+---
+
+## ADR-0019 — Una base de datos por servicio
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Un servicio que lee las tablas de otro no es independiente: cualquier cambio de esquema los rompe a los dos. |
+| Alternativas | (a) Una base compartida. (b) Un esquema por servicio. (c) Una base y un usuario por servicio. (d) Un servidor por servicio. |
+| Decisión | (c), en el mismo contenedor de PostgreSQL. Cada usuario solo puede conectarse a su base. Las tablas anteriores de `banking` se conservan sin uso; eliminarlas será una migración posterior. |
+| Consecuencias positivas | Cada servicio evoluciona su esquema; el aislamiento lo garantizan los permisos y no la disciplina. |
+| Consecuencias negativas | No hay llaves foráneas ni transacciones entre servicios. El autorregistro puede dejar un cliente sin usuario si falla la segunda escritura. |
+| Revisión | Si la carga de un servicio afecta a los demás, moverlo a su propio servidor. |
+
+---
+
+## ADR-0020 — Llamadas entre servicios con un token propio
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | `accounts-service` pregunta por un cliente sin que la operación sea de una persona en particular; el Gateway no puede ser la única protección. |
+| Alternativas | (a) Confiar en la red interna. (b) Reenviar el token del usuario. (c) Un token propio de cada servicio. (d) Un servidor de autorización con `client_credentials`. |
+| Decisión | (c): JWT HS256 firmado con `SERVICE_JWT_SECRET`, válido un minuto, con `aud` igual al servicio llamado y rol `SERVICE`. Solo abre `/internal/**`, y esas rutas no aceptan tokens de usuario. |
+| Consecuencias positivas | Un token de usuario no abre rutas internas ni al revés, y un token interceptado sirve poco tiempo y para un solo destino. |
+| Consecuencias negativas | La clave es compartida: quien la tenga puede emitir tokens a nombre de cualquier servicio. |
+| Revisión | En producción, pasar a (d) con claves asimétricas. |
+
+---
+
+## ADR-0021 — Resiliencia en las llamadas HTTP con Resilience4j
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Un servicio lento o caído retiene los hilos de quien lo llama y extiende el fallo. |
+| Alternativas | (a) Solo tiempos límite. (b) Resilience4j con anotaciones. (c) El Circuit Breaker de Spring Cloud sobre los clientes `@HttpExchange`. |
+| Decisión | (b): 1 s para conectar y 2 s para leer, hasta 3 intentos solo en consultas y un circuito por servicio. El perfil del cliente responde sin cuentas y lo indica con `accountsAvailable: false`; abrir una cuenta falla con 503, porque no se puede suponer que el cliente existe. |
+| Consecuencias positivas | Con el circuito abierto se responde de inmediato y el servicio caído no recibe más carga. |
+| Consecuencias negativas | La primera consulta con el servicio caído puede tardar varios segundos por los reintentos. La ventana de 6 llamadas es de demostración. |
+| Revisión | Ajustar ventana y umbral con tráfico real. |
 
 ---
 

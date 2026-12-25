@@ -7,10 +7,12 @@ import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.notFound;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
 import static com.github.tomakehurst.wiremock.client.WireMock.status;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -18,6 +20,8 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerEmailTakenException;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomersUnavailableException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -44,9 +48,14 @@ class CustomersHttpAdapterIT {
     @Autowired
     private CustomersHttpAdapter customers;
 
+    @Autowired
+    private CircuitBreakerRegistry circuits;
+
     @AfterEach
-    void clearTrace() {
+    void clean() {
         MDC.clear();
+        circuit().reset();
+        SERVICE.resetAll();
     }
 
     @Test
@@ -69,10 +78,57 @@ class CustomersHttpAdapterIT {
         SERVICE.stubFor(get("/internal/v1/customers/900").willReturn(okJson("{}").withFixedDelay(1000)));
         SERVICE.stubFor(post("/internal/v1/customers").willReturn(status(409)));
 
-        assertThat(customers.existsById(404L)).isFalse();
-        assertThatThrownBy(() -> customers.existsById(500L)).isInstanceOf(CustomersUnavailableException.class);
-        assertThatThrownBy(() -> customers.existsById(900L)).isInstanceOf(CustomersUnavailableException.class);
+        assertThat(customers.findSummaryById(404L)).isEmpty();
+        assertThatThrownBy(() -> customers.findSummaryById(500L)).isInstanceOf(CustomersUnavailableException.class);
+        assertThatThrownBy(() -> customers.findSummaryById(900L)).isInstanceOf(CustomersUnavailableException.class);
+        circuit().reset();   // los fallos anteriores ya lo abrieron
         assertThatThrownBy(() -> customers.register("Ada", "ada@example.test"))
             .isInstanceOf(CustomerEmailTakenException.class);
+    }
+
+    @Test
+    void doesNotRetryARegistration() {
+        SERVICE.stubFor(post("/internal/v1/customers").willReturn(serverError()));
+
+        assertThatThrownBy(() -> customers.register("Ada", "ada@example.test"))
+            .isInstanceOf(CustomersUnavailableException.class);
+
+        SERVICE.verify(1, postRequestedFor(urlEqualTo("/internal/v1/customers")));
+    }
+
+    @Test
+    void retriesAQueryThatFailsOnce() {
+        SERVICE.stubFor(get("/internal/v1/customers/7").inScenario("reintento").whenScenarioStateIs(STARTED)
+            .willReturn(serverError()).willSetStateTo("recuperado"));
+        SERVICE.stubFor(get("/internal/v1/customers/7").inScenario("reintento").whenScenarioStateIs("recuperado")
+            .willReturn(okJson("{\"id\": 7, \"name\": \"Ada\", \"email\": \"ada@example.test\"}")));
+
+        customers.findSummaryById(7L);
+
+        SERVICE.verify(2, getRequestedFor(urlEqualTo("/internal/v1/customers/7")));
+    }
+
+    @Test
+    void opensTheCircuitAndClosesItWhenTheServiceRecovers() {
+        SERVICE.stubFor(get("/internal/v1/customers/8").willReturn(serverError()));
+        for (int i = 0; i < 2; i++) {   // 3 intentos cada una: la segunda ya encuentra el circuito abierto
+            assertThatThrownBy(() -> customers.findSummaryById(8L)).isInstanceOf(CustomersUnavailableException.class);
+        }
+        assertThat(circuit().getState()).isEqualTo(CircuitBreaker.State.OPEN);
+
+        SERVICE.resetRequests();
+        assertThatThrownBy(() -> customers.findSummaryById(8L)).isInstanceOf(CustomersUnavailableException.class);
+        SERVICE.verify(0, getRequestedFor(urlEqualTo("/internal/v1/customers/8")));   // no se llamó
+
+        SERVICE.stubFor(get("/internal/v1/customers/8").willReturn(okJson("""
+            {"id": 8, "name": "Ada", "email": "ada@example.test"}""")));
+        circuit().transitionToHalfOpenState();   // en ejecución ocurre al vencer wait-duration-in-open-state
+        customers.findSummaryById(8L);
+        customers.findSummaryById(8L);
+        assertThat(circuit().getState()).isEqualTo(CircuitBreaker.State.CLOSED);
+    }
+
+    private CircuitBreaker circuit() {
+        return circuits.circuitBreaker("customers-service");
     }
 }

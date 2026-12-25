@@ -73,6 +73,21 @@ class ProfileWithAccountsIT {
     }
 
     @Test
+    void returnsAPartialProfileWhenAccountsAreUnavailable() throws Exception {
+        long customerId = createCustomer("Perla Parcial", "perla.parcial@example.test");
+        accounts.setAvailable(false);
+        try {
+            mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", customerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customer.name").value("Perla Parcial"))
+                .andExpect(jsonPath("$.accounts.length()").value(0))
+                .andExpect(jsonPath("$.accountsAvailable").value(false));
+        } finally {
+            accounts.setAvailable(true);
+        }
+    }
+
+    @Test
     void rejectsANonPositiveId() throws Exception {
         mvc.perform(get("/api/v1/customers/{id}/profile-with-accounts", -1L))
             .andExpect(status().isBadRequest())

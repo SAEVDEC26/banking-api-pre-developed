@@ -1,9 +1,10 @@
 package gt.edu.cunoc.banking.customers.infrastructure.http;
 
-import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomersUnavailableException;
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
-import java.util.Optional;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -17,26 +18,32 @@ class CustomersHttpAdapter implements ICustomerLookup {
 
     private static final Logger log = LoggerFactory.getLogger(CustomersHttpAdapter.class);
 
+    private static final String SERVICE = "customers-service";
+
     private final ICustomersClient client;
 
     CustomersHttpAdapter(ICustomersClient client) {
         this.client = client;
     }
 
+    // Retry por fuera y CircuitBreaker por dentro: cada intento cuenta para el circuito.
     @Override
+    @Retry(name = SERVICE, fallbackMethod = "circuitOpen")
+    @CircuitBreaker(name = SERVICE)
     public boolean existsById(Long id) {
-        return findSummaryById(id).isPresent();
-    }
-
-    @Override
-    public Optional<CustomerSummary> findSummaryById(Long id) {
         try {
-            return Optional.of(client.findById(id));
+            client.findById(id);
+            return true;
         } catch (HttpClientErrorException.NotFound notFound) {
-            return Optional.empty();
+            return false;
         } catch (RestClientException | IllegalStateException failure) {   // IllegalState: sin instancias en Eureka
             throw unavailable(failure);
         }
+    }
+
+    // Circuito abierto: no se llama al servicio y se responde de inmediato. Repite la firma del método protegido.
+    private boolean circuitOpen(Long id, CallNotPermittedException open) {
+        throw new CustomersUnavailableException();
     }
 
     private static CustomersUnavailableException unavailable(RuntimeException failure) {

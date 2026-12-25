@@ -24,7 +24,8 @@ class ProfileWithAccountsEndpoint {
             composition.execute(ProfileWithAccountsWebMapper.toQuery(id)));
     }
 
-    private record ProfileWithAccountsResponse(CustomerResponse customer, List<AccountResponse> accounts) {
+    private record ProfileWithAccountsResponse(CustomerResponse customer, List<AccountResponse> accounts,
+            boolean accountsAvailable) {
     }
 
     private record CustomerResponse(Long id, String name, String email) {
@@ -44,7 +45,8 @@ class ProfileWithAccountsEndpoint {
             CustomerSummary c = result.customer();
             return new ProfileWithAccountsResponse(
                 new CustomerResponse(c.id(), c.name(), c.email()),
-                result.accounts().stream().map(ProfileWithAccountsWebMapper::toResponse).toList());
+                result.accounts().stream().map(ProfileWithAccountsWebMapper::toResponse).toList(),
+                result.accountsAvailable());
         }
 
         private static AccountResponse toResponse(AccountSummary a) {

@@ -1,9 +1,11 @@
 package gt.edu.cunoc.banking.composition.profilewithaccounts;
 
+import gt.edu.cunoc.banking.accounts.core.moduleapi.AccountsUnavailableException;
 import gt.edu.cunoc.banking.accounts.core.moduleapi.IAccountLookup;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerNotFoundException;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 // Composición de consultas: no es un módulo. Vive fuera de customers y accounts, solo usa lo que
@@ -19,10 +21,15 @@ public class ProfileWithAccountsComposition {
         this.accounts = accounts;
     }
 
-    // Las dos consultas son independientes: ya no hay una transacción que las cubra.
+    // Sin cliente no hay perfil, pero sin cuentas sí: si accounts-service no responde, se devuelve lo que hay y se
+    // avisa. Nunca una lista vacía sin aviso: parecería que el cliente no tiene cuentas.
     public ProfileWithAccountsResult execute(ProfileWithAccountsQuery query) {
         CustomerSummary customer = customers.findSummaryById(query.customerId())
             .orElseThrow(() -> new CustomerNotFoundException("Cliente no encontrado"));
-        return new ProfileWithAccountsResult(customer, accounts.findSummariesByCustomerId(customer.id()));
+        try {
+            return new ProfileWithAccountsResult(customer, accounts.findSummariesByCustomerId(customer.id()), true);
+        } catch (AccountsUnavailableException unavailable) {
+            return new ProfileWithAccountsResult(customer, List.of(), false);
+        }
     }
 }

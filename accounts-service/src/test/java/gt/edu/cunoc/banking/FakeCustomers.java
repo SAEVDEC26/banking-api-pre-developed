@@ -3,7 +3,6 @@ package gt.edu.cunoc.banking;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerSummary;
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.context.annotation.Primary;
@@ -21,11 +20,6 @@ public class FakeCustomers implements ICustomerLookup {
     @Override
     public boolean existsById(Long id) {
         return byId.containsKey(id);
-    }
-
-    @Override
-    public Optional<CustomerSummary> findSummaryById(Long id) {
-        return Optional.ofNullable(byId.get(id));
     }
 
     public CustomerSummary register(String name, String email) {

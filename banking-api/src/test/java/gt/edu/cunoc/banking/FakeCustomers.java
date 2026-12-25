@@ -21,11 +21,6 @@ public class FakeCustomers implements ICustomerLookup, ICustomerRegistration {
     private final AtomicLong ids = new AtomicLong();
 
     @Override
-    public boolean existsById(Long id) {
-        return byId.containsKey(id);
-    }
-
-    @Override
     public Optional<CustomerSummary> findSummaryById(Long id) {
         return Optional.ofNullable(byId.get(id));
     }

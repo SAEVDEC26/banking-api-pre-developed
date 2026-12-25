@@ -118,6 +118,19 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 
 31. Toda petición lleva `X-Trace-Id`: lo crea el Gateway y cada servicio lo escribe en sus logs y lo propaga.
 
+32. Cada servicio tiene su base y su usuario (`docker/postgres/create-databases.sh`): ninguno lee tablas de otro.
+    Lo que necesita lo pide por HTTP o lo recibe por eventos.
+
+33. Llamar a otro servicio: contrato en `<módulo>/core/moduleapi` e implementación en
+    `<módulo>/infrastructure/http` (`@HttpExchange` + adaptador). El servicio llamado publica `/internal/v1/**`,
+    que solo acepta tokens de servicio. La llamada va fuera de la transacción.
+
+34. Toda llamada entre servicios tiene tiempo límite y `@CircuitBreaker`; `@Retry` solo en consultas. Una respuesta
+    parcial se declara en el contrato (`accountsAvailable`), nunca se disfraza de dato completo.
+
+35. Los eventos entre servicios viajan en `EventEnvelope` por el exchange `banking.events`; cada consumidor tiene
+    su cola y la recibe por `IncomingEvents.handle`. No se comparte una librería: cada servicio tiene su copia.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar

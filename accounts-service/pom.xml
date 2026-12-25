@@ -59,6 +59,18 @@
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
 		</dependency>
+		<!-- Circuit Breaker y reintentos con anotaciones. Se usa Resilience4j directamente: el starter de Spring Cloud
+		     (spring-cloud-starter-circuitbreaker-resilience4j) envuelve por su cuenta cada cliente @HttpExchange con
+		     otro circuito, que ejecuta la llamada en otro hilo y pierde el traceId. -->
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-spring-boot4</artifactId>
+		</dependency>
+		<!-- Hace que funcionen las anotaciones @CircuitBreaker y @Retry. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>

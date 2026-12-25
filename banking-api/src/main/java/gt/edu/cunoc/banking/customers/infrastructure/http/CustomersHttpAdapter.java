@@ -6,6 +6,9 @@ import gt.edu.cunoc.banking.customers.core.moduleapi.CustomersUnavailableExcepti
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerRegistration;
 import java.util.Optional;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -19,18 +22,18 @@ class CustomersHttpAdapter implements ICustomerLookup, ICustomerRegistration {
 
     private static final Logger log = LoggerFactory.getLogger(CustomersHttpAdapter.class);
 
+    private static final String SERVICE = "customers-service";
+
     private final ICustomersClient client;
 
     CustomersHttpAdapter(ICustomersClient client) {
         this.client = client;
     }
 
+    // Retry por fuera y CircuitBreaker por dentro: cada intento cuenta para el circuito.
     @Override
-    public boolean existsById(Long id) {
-        return findSummaryById(id).isPresent();
-    }
-
-    @Override
+    @Retry(name = SERVICE, fallbackMethod = "circuitOpen")
+    @CircuitBreaker(name = SERVICE)
     public Optional<CustomerSummary> findSummaryById(Long id) {
         try {
             return Optional.of(client.findById(id));
@@ -41,7 +44,9 @@ class CustomersHttpAdapter implements ICustomerLookup, ICustomerRegistration {
         }
     }
 
+    // Sin @Retry: si la respuesta se perdió, el cliente pudo quedar creado y repetir daría un 409 engañoso.
     @Override
+    @CircuitBreaker(name = SERVICE, fallbackMethod = "circuitOpen")
     public CustomerSummary register(String name, String email) {
         try {
             return client.register(new ICustomersClient.RegisterCustomerRequest(name, email));
@@ -50,6 +55,15 @@ class CustomersHttpAdapter implements ICustomerLookup, ICustomerRegistration {
         } catch (RestClientException | IllegalStateException failure) {
             throw unavailable(failure);
         }
+    }
+
+    // Circuito abierto: no se llama al servicio y se responde de inmediato. Repite la firma del método protegido.
+    private Optional<CustomerSummary> circuitOpen(Long id, CallNotPermittedException open) {
+        throw new CustomersUnavailableException();
+    }
+
+    private CustomerSummary circuitOpen(String name, String email, CallNotPermittedException open) {
+        throw new CustomersUnavailableException();
     }
 
     private static CustomersUnavailableException unavailable(RuntimeException failure) {
