@@ -34,6 +34,9 @@ public class EventEnvelopes {
 
     private static String currentUser() {
         Authentication caller = SecurityContextHolder.getContext().getAuthentication();
-        return caller == null || caller instanceof AnonymousAuthenticationToken ? "anónimo" : caller.getName();
+        if (caller == null) {
+            return "sistema";   // una tarea programada o un consumidor, no una petición
+        }
+        return caller instanceof AnonymousAuthenticationToken ? "anónimo" : caller.getName();
     }
 }

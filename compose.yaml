@@ -148,6 +148,7 @@ services:
       PGDATABASE: banking
       CUSTOMERS_DB_PASSWORD: ${CUSTOMERS_DB_PASSWORD}
       ACCOUNTS_DB_PASSWORD: ${ACCOUNTS_DB_PASSWORD}
+      INTERBANK_DB_PASSWORD: ${INTERBANK_DB_PASSWORD}
       NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD}
     volumes:
       - ./docker/postgres/create-databases.sh:/create-databases.sh:ro
