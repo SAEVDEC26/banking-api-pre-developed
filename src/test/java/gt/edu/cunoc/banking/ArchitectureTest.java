@@ -24,7 +24,8 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 class ArchitectureTest {
 
     private static final String ROOT = "gt.edu.cunoc.banking";
-    private static final List<String> MODULES = List.of("customers", "accounts", "identity", "notifications");
+    private static final List<String> MODULES = List.of("customers", "accounts", "identity", "notifications",
+            "reports", "audit");
 
     // 1. El dominio es Java puro.
     @ArchTest

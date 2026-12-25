@@ -1,0 +1,92 @@
+package gt.edu.cunoc.banking.reports;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import gt.edu.cunoc.banking.TestTokens;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+// El reporte diario y la bitácora se llenan solo con eventos: ningún caso de uso los llama.
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:reports;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+@WithMockUser(username = "cajero.reporte", roles = "TELLER")
+class ReportsAndAuditIT {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void aDepositUpdatesTheReportAndTheAuditLog() throws Exception {
+        Integer customer = idOf(postJson("/api/v1/customers",
+            "{\"name\": \"Rita Reporte\", \"email\": \"rita.reporte@example.test\"}"));
+        Integer account = idOf(postJson("/api/v1/accounts",
+            "{\"customerId\": %d, \"type\": \"SAVINGS\", \"currency\": \"USD\"}".formatted(customer)));
+
+        for (String amount : List.of("100.00", "50.25")) {
+            mvc.perform(postJson("/api/v1/accounts/" + account + "/deposits", "{\"amount\": " + amount + "}")
+                    .header("Idempotency-Key", "dep-reporte-" + amount.replace('.', '-')))
+                .andExpect(status().isCreated());
+        }
+
+        mvc.perform(get("/api/v1/reports/daily-activity"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.lastUpdatedAt").isNotEmpty())
+            .andExpect(jsonPath("$.lines[0].operation").value("DEPOSIT"))
+            .andExpect(jsonPath("$.lines[0].currency").value("USD"))
+            .andExpect(jsonPath("$.lines[0].count").value(2))
+            .andExpect(jsonPath("$.lines[0].amount").value(150.25));
+
+        mvc.perform(get("/api/v1/audit-events").param("type", "MoneyDeposited"))
+            .andExpect(jsonPath("$.page.totalElements").value(2))
+            .andExpect(jsonPath("$.content[0].actor").value("cajero.reporte"))
+            .andExpect(jsonPath("$.content[0].traceId").isNotEmpty())
+            .andExpect(jsonPath("$.content[0].event.amount").value(50.25));
+        mvc.perform(get("/api/v1/audit-events"))
+            .andExpect(jsonPath("$.content[*].eventType", hasItem("AccountOpened")))
+            .andExpect(jsonPath("$.content[*].eventType", hasItem("CustomerRegistered")));
+    }
+
+    @Test
+    void changingTheEmailIsRecordedWithoutTheEmail() throws Exception {
+        Integer customer = idOf(postJson("/api/v1/customers",
+            "{\"name\": \"Saul Cambio\", \"email\": \"saul.cambio@example.test\"}"));
+        mvc.perform(put("/api/v1/customers/{id}", customer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"Saul Cambio\", \"email\": \"saul.nuevo@example.test\"}"))
+            .andExpect(status().isOk());
+
+        String entries = mvc.perform(get("/api/v1/audit-events").param("type", "CustomerUpdated"))
+            .andExpect(jsonPath("$.content[0].event.customerId").value(customer))
+            .andReturn().getResponse().getContentAsString();
+        assertThat(entries).doesNotContain("saul.nuevo");
+    }
+
+    @Test
+    void onlyTellersSeeReportsAndAudit() throws Exception {
+        mvc.perform(get("/api/v1/reports/daily-activity").with(TestTokens.customer(1)))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/audit-events").with(TestTokens.customer(1))).andExpect(status().isForbidden());
+    }
+
+    private Integer idOf(MockHttpServletRequestBuilder request) throws Exception {
+        return JsonPath.read(mvc.perform(request).andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    private static MockHttpServletRequestBuilder postJson(String path, String body) {
+        return post(path).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+}

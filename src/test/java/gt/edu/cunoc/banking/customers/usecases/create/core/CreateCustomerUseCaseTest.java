@@ -32,7 +32,10 @@ class CreateCustomerUseCaseTest {
         assertThat(customers.saved).hasSize(1);
         assertThat(customers.saved.getFirst().getEmail()).isEqualTo("ana.lopez@example.com");
         assertThat(events.published)
-            .containsExactly(new CustomerRegistered(1L, "ana.lopez@example.com"));
+            .singleElement().isInstanceOfSatisfying(CustomerRegistered.class, event -> {
+                assertThat(event.customerId()).isEqualTo(1L);
+                assertThat(event.email()).isEqualTo("ana.lopez@example.com");
+            });
     }
 
     @Test

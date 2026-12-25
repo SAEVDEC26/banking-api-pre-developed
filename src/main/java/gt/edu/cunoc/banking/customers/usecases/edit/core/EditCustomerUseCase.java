@@ -2,9 +2,12 @@ package gt.edu.cunoc.banking.customers.usecases.edit.core;
 
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerNotFoundException;
 import gt.edu.cunoc.banking.customers.core.exception.DuplicateCustomerEmailException;
+import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerUpdated;
 import gt.edu.cunoc.banking.customers.core.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.core.CustomerInputNormalizer;
 import gt.edu.cunoc.banking.customers.domain.Customer;
+import java.time.Instant;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,9 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class EditCustomerUseCase {
 
     private final ICustomerRepository customers;
+    private final ApplicationEventPublisher events;
 
-    public EditCustomerUseCase(ICustomerRepository customers) {
+    public EditCustomerUseCase(ICustomerRepository customers, ApplicationEventPublisher events) {
         this.customers = customers;
+        this.events = events;
     }
 
     @Transactional
@@ -35,6 +40,8 @@ public class EditCustomerUseCase {
         customer.setEmail(email);
 
         Customer saved = customers.save(customer);
+        events.publishEvent(new CustomerUpdated(saved.getId(), saved.getName(), saved.getEmail(),
+            Instant.now()));
         return new EditCustomerResult(saved.getId(), saved.getName(), saved.getEmail());
     }
 }

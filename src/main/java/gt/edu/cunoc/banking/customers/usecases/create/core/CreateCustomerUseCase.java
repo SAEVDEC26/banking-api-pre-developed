@@ -5,6 +5,7 @@ import gt.edu.cunoc.banking.customers.core.exception.DuplicateCustomerEmailExcep
 import gt.edu.cunoc.banking.customers.core.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.core.CustomerInputNormalizer;
 import gt.edu.cunoc.banking.customers.domain.Customer;
+import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,8 @@ public class CreateCustomerUseCase {
 
         Customer saved = customers.save(new Customer(name, email));
         // El publicador no conoce a los suscriptores: solo anuncia que el cliente se registró.
-        events.publishEvent(new CustomerRegistered(saved.getId(), saved.getEmail()));
+        events.publishEvent(new CustomerRegistered(saved.getId(), saved.getName(), saved.getEmail(),
+            Instant.now()));
         return new CreateCustomerResult(saved.getId(), saved.getName(),
             saved.getEmail(), saved.getPhotoReference());
     }
