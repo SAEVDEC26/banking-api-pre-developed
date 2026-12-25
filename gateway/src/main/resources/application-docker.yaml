@@ -4,6 +4,7 @@ server:
 eureka:
   instance:
     prefer-ip-address: true                # cada contenedor se anuncia con su IP en la red de Compose
+    instance-id: ${spring.application.name}:${HOSTNAME}
 
 logging:
   structured:

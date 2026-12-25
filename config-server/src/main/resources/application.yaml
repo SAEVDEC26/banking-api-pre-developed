@@ -1,6 +1,14 @@
 spring:
   application:
     name: config-server
+  profiles:
+    include: native           # lee una carpeta; sin este perfil espera un repositorio Git
+  cloud:
+    config:
+      server:
+        native:
+          # Desde la carpeta de la aplicación o desde la raíz del repositorio.
+          search-locations: ${CONFIG_REPO:file:../config-repo,file:./config-repo}
 
 server:
   address: 127.0.0.1          # sin autenticación: solo este equipo

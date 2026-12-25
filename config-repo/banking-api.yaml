@@ -1,0 +1,6 @@
+# Política del banco: se cambia aquí, sin compilar ni volver a desplegar.
+banking:
+  withdrawals:
+    daily-limit:
+      GTQ: 5000.00
+      USD: 700.00

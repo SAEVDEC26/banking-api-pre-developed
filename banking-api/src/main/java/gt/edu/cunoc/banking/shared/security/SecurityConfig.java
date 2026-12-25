@@ -41,6 +41,7 @@ public class SecurityConfig {
                 // La infraestructura (Docker, un balanceador) consulta la salud sin token; no muestra detalles.
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/error").permitAll()
+                .requestMatchers("/actuator/**").hasRole("TELLER")
                 // TELLER, o el CUSTOMER dueño del cliente {id}
                 .requestMatchers(HttpMethod.GET, "/api/v1/customers/{id}", "/api/v1/customers/{id}/accounts",
                     "/api/v1/customers/{id}/profile-with-accounts", "/api/v1/customers/{id}/photo")
