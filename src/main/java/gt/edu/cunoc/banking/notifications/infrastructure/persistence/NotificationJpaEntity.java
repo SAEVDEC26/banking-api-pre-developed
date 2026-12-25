@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.notifications.infrastructure.persistence;
 
+import gt.edu.cunoc.banking.notifications.domain.Notification;
 import gt.edu.cunoc.banking.notifications.domain.NotificationStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -24,6 +25,12 @@ class NotificationJpaEntity {
     @Column(nullable = false, length = 30)
     private String kind;
 
+    @Column(nullable = false, length = 150)
+    private String subject;
+
+    @Column(nullable = false, length = 1000)
+    private String body;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private NotificationStatus status;
@@ -31,25 +38,27 @@ class NotificationJpaEntity {
     @Column(nullable = false)
     private int attempts;
 
+    @Column(name = "next_attempt_at")
+    private Instant nextAttemptAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     protected NotificationJpaEntity() { }
 
-    public NotificationJpaEntity(Long id, String recipient, String kind, NotificationStatus status,
-            int attempts, Instant createdAt) {
-        this.id = id;
-        this.recipient = recipient;
-        this.kind = kind;
-        this.status = status;
-        this.attempts = attempts;
-        this.createdAt = createdAt;
+    NotificationJpaEntity(Notification n) {
+        this.id = n.getId();
+        this.recipient = n.getRecipient();
+        this.kind = n.getKind();
+        this.subject = n.getSubject();
+        this.body = n.getBody();
+        this.status = n.getStatus();
+        this.attempts = n.getAttempts();
+        this.nextAttemptAt = n.getNextAttemptAt();
+        this.createdAt = n.getCreatedAt();
     }
 
-    public Long getId() { return id; }
-    public String getRecipient() { return recipient; }
-    public String getKind() { return kind; }
-    public NotificationStatus getStatus() { return status; }
-    public int getAttempts() { return attempts; }
-    public Instant getCreatedAt() { return createdAt; }
+    Notification toDomain() {
+        return new Notification(id, recipient, kind, subject, body, status, attempts, nextAttemptAt, createdAt);
+    }
 }

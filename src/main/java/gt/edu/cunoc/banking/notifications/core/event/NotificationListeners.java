@@ -3,7 +3,7 @@ package gt.edu.cunoc.banking.notifications.core.event;
 import gt.edu.cunoc.banking.accounts.core.moduleapi.TransferCompleted;
 import gt.edu.cunoc.banking.customers.core.moduleapi.CustomerRegistered;
 import gt.edu.cunoc.banking.customers.core.moduleapi.ICustomerLookup;
-import gt.edu.cunoc.banking.notifications.core.port.out.IEmailSender;
+import gt.edu.cunoc.banking.notifications.core.NotificationSender;
 import gt.edu.cunoc.banking.notifications.core.port.out.INotificationRepository;
 import gt.edu.cunoc.banking.notifications.domain.Notification;
 import org.springframework.stereotype.Component;
@@ -12,17 +12,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 // Suscriptores: actúan después del commit de la operación original, en su propia transacción.
-// Un fallo del envío queda registrado como FALLIDA y no revierte nada.
+// Un fallo del envío no revierte nada: el aviso queda PENDIENTE y NotificationRetryJob lo reintenta.
 @Component
 class NotificationListeners {
     private final INotificationRepository notifications;
-    private final IEmailSender emailSender;
+    private final NotificationSender sender;
     private final ICustomerLookup customers;
 
-    NotificationListeners(INotificationRepository notifications, IEmailSender emailSender,
+    NotificationListeners(INotificationRepository notifications, NotificationSender sender,
             ICustomerLookup customers) {
         this.notifications = notifications;
-        this.emailSender = emailSender;
+        this.sender = sender;
         this.customers = customers;
     }
 
@@ -42,13 +42,6 @@ class NotificationListeners {
     }
 
     private void notify(String to, String kind, String subject, String body) {
-        Notification notification = notifications.save(Notification.pending(to, kind));
-        try {
-            emailSender.send(to, subject, body);
-            notification.markSent();
-        } catch (RuntimeException failure) {
-            notification.markFailed();
-        }
-        notifications.save(notification);
+        sender.attempt(notifications.save(Notification.pending(to, kind, subject, body)));
     }
 }
