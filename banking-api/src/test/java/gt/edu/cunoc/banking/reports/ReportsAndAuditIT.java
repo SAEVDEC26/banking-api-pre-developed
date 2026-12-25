@@ -62,6 +62,26 @@ class ReportsAndAuditIT {
             .andExpect(jsonPath("$.content[0].traceId").value("traza-de-prueba")));
     }
 
+    // RabbitMQ puede entregar dos veces el mismo mensaje: el reporte no debe contar dos veces el mismo depósito.
+    @Test
+    void aDuplicatedEventCountsOnce() throws Exception {
+        EventEnvelope deposit = new EventEnvelope(UUID.randomUUID(), "MoneyDeposited", 1, Instant.now(),
+            "traza-de-prueba", "cajero.duplicado", json.readTree("""
+                {"movementId": 3, "accountId": 9, "holderId": 7, "amount": 10.00, "currency": "GTQ",
+                 "occurredAt": "2026-12-24T18:00:00Z"}"""));
+        rabbit.convertAndSend("banking.events", "money.deposited", deposit);
+        rabbit.convertAndSend("banking.events", "money.deposited", deposit);
+        publish("money.withdrawn", "MoneyWithdrawn", """
+            {"movementId": 4, "accountId": 9, "holderId": 7, "amount": 1.00, "currency": "GTQ",
+             "occurredAt": "2026-12-24T18:01:00Z"}""");   // llega después: cuando se ve, los otros ya pasaron
+
+        await().untilAsserted(() -> mvc.perform(get("/api/v1/reports/daily-activity").param("date", "2026-12-24")
+                .with(TestTokens.teller()))
+            .andExpect(jsonPath("$.lines.length()").value(2))
+            .andExpect(jsonPath("$.lines[0].count").value(1))
+            .andExpect(jsonPath("$.lines[0].amount").value(10.00)));
+    }
+
     @Test
     void theAuditLogDoesNotKeepTheEmail() throws Exception {
         publish("customer.updated", "CustomerUpdated", """
