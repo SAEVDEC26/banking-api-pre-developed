@@ -3,7 +3,7 @@
 # El tipo de cambio se consulta a la API pública de Frankfurter (https://frankfurter.dev): requiere internet.
 # Las credenciales y las claves se leen de .env (no se versiona; ver .env.example).
 #   Todo en contenedores:             docker compose up --build -d --wait
-#   Solo apoyo, y las apps en el IDE: docker compose up -d postgres rabbitmq mailpit rustfs
+#   Solo apoyo, y las apps en el IDE: docker compose up -d postgres databases rabbitmq mailpit rustfs
 
 # Lo que comparten las aplicaciones Java. El límite de memoria evita que cada JVM tome la del equipo.
 x-app: &app
@@ -88,6 +88,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Crea la base y el usuario de cada servicio y termina (estado Exited 0: es lo esperado).
+  databases:
+    image: postgres:17
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: banking
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD}
+    volumes:
+      - ./docker/postgres/create-databases.sh:/create-databases.sh:ro
+    entrypoint: ["sh", "/create-databases.sh"]
 
   rabbitmq:
     image: rabbitmq:4-management       # intermediario de eventos entre servicios
