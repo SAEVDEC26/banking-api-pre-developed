@@ -21,3 +21,4 @@ psql -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE banking FROM PUBLIC"
 
 create_database notifications "${NOTIFICATIONS_DB_PASSWORD:-}"
 create_database customers "${CUSTOMERS_DB_PASSWORD:-}"
+create_database accounts "${ACCOUNTS_DB_PASSWORD:-}"
