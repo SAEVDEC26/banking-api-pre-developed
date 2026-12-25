@@ -6,6 +6,14 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
   cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: banking-api
+              uri: lb://banking-api        # nombre lógico en Eureka, no un host
+              predicates:
+                - Path=/api/**             # lo demás (/internal, /v3/api-docs...) no se publica
     loadbalancer:
       cache:
         ttl: 5s                            # solo para la demostración; por defecto, 35 s
