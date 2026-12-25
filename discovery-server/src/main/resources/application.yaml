@@ -6,6 +6,14 @@ server:
   address: 127.0.0.1          # el panel y el registro no tienen autenticación: solo este equipo
   port: 8761
 
+eureka:
+  client:
+    register-with-eureka: false   # es el único servidor: no se registra a sí mismo
+    fetch-registry: false         # ni consulta a otro
+  server:
+    # Solo para la demostración: los clientes ven los cambios al instante, sin la caché de lectura de 30 s.
+    use-read-only-response-cache: false
+
 management:
   endpoints:
     web:

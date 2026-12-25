@@ -6,7 +6,7 @@ services:
   api:
     build: ./banking-api
     ports:
-      - "127.0.0.1:8080:8080"          # solo en este equipo
+      - "127.0.0.1:8081:8081"          # solo en este equipo
     environment:
       SPRING_PROFILES_ACTIVE: docker,demo   # docker: JSON, 0.0.0.0, SMTP; demo: datos y usuarios ficticios
       DB_URL: jdbc:postgresql://postgres:5432/banking   # nombre del servicio, no localhost

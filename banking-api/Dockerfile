@@ -15,12 +15,12 @@ WORKDIR /app
 RUN addgroup -S app && adduser -S -G app app
 COPY --from=build --chown=app:app /src/target/*.jar app.jar
 USER app
-EXPOSE 8080
+EXPOSE 8081
 # Perfil por defecto de cualquier contenedor; se sobrescribe al ejecutar.
 # Ningún secreto aquí: las credenciales y las claves llegan por variables de entorno.
 ENV SPRING_PROFILES_ACTIVE=docker \
     JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
 # Docker marca el contenedor healthy o unhealthy según la readiness (Alpine trae wget, no curl).
 HEALTHCHECK --interval=10s --timeout=5s --start-period=40s --retries=6 \
-  CMD wget -qO- http://127.0.0.1:8080/actuator/health/readiness > /dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1:8081/actuator/health/readiness > /dev/null || exit 1
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

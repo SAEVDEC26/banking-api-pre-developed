@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<spring-cloud.version>2026.0.0</spring-cloud.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<archunit.version>1.5.1</archunit.version>
 		<wiremock.version>3.13.3</wiremock.version>
@@ -38,6 +39,14 @@
 	</properties>
 	<dependencyManagement>
 		<dependencies>
+			<!-- El BOM de Spring Cloud alinea sus módulos; la 2026.0.0 corresponde a Spring Boot 4.2. -->
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-dependencies</artifactId>
+				<version>${spring-cloud.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<!-- AWS SDK for Java v2: el BOM alinea las versiones de todos sus módulos. -->
 			<dependency>
 				<groupId>software.amazon.awssdk</groupId>
@@ -49,6 +58,11 @@
 		</dependencies>
 	</dependencyManagement>
 	<dependencies>
+		<!-- Se registra en Eureka y resuelve a los demás servicios por nombre; incluye LoadBalancer. -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
