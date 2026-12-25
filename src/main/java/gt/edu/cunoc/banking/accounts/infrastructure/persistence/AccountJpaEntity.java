@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
+import gt.edu.cunoc.banking.accounts.domain.AccountStatus;
 import gt.edu.cunoc.banking.accounts.domain.AccountType;
 import gt.edu.cunoc.banking.accounts.domain.Currency;
 import jakarta.persistence.Column;
@@ -34,14 +35,20 @@ class AccountJpaEntity {
     @Column(nullable = false, length = 3)
     private Currency currency;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private AccountStatus status;
+
     protected AccountJpaEntity() { }
 
-    public AccountJpaEntity(Long id, Long customerId, AccountType type, BigDecimal balance, Currency currency) {
+    public AccountJpaEntity(Long id, Long customerId, AccountType type, BigDecimal balance, Currency currency,
+            AccountStatus status) {
         this.id = id;
         this.customerId = customerId;
         this.type = type;
         this.balance = balance;
         this.currency = currency;
+        this.status = status;
     }
 
     public Long getId() { return id; }
@@ -49,4 +56,5 @@ class AccountJpaEntity {
     public AccountType getType() { return type; }
     public BigDecimal getBalance() { return balance; }
     public Currency getCurrency() { return currency; }
+    public AccountStatus getStatus() { return status; }
 }

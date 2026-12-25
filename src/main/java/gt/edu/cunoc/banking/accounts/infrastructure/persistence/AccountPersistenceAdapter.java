@@ -59,7 +59,8 @@ class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepo
     @Transactional(readOnly = true)
     public List<AccountSummary> findSummariesByCustomerId(Long customerId) {
         return accounts.findAllByCustomerIdOrderByIdAsc(customerId).stream()
-            .map(e -> new AccountSummary(e.getId(), e.getType().name(), e.getBalance(), e.getCurrency().name()))
+            .map(e -> new AccountSummary(e.getId(), e.getType().name(), e.getBalance(),
+                e.getCurrency().name(), e.getStatus().name()))
             .toList();
     }
 }

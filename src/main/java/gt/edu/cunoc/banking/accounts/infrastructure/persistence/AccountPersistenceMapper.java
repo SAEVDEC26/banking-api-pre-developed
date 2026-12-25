@@ -10,16 +10,16 @@ final class AccountPersistenceMapper {
 
     static AccountJpaEntity toEntity(Account account) {
         return new AccountJpaEntity(account.getId(), account.getCustomerId(),
-            account.getType(), account.getBalance().amount(), account.getCurrency());
+            account.getType(), account.getBalance().amount(), account.getCurrency(), account.getStatus());
     }
 
     static Account toDomain(AccountJpaEntity entity) {
         return new Account(entity.getId(), entity.getCustomerId(),
-            entity.getType(), new Money(entity.getBalance(), entity.getCurrency()));
+            entity.getType(), new Money(entity.getBalance(), entity.getCurrency()), entity.getStatus());
     }
 
     static AccountDetails toDetails(AccountJpaEntity entity) {
         return new AccountDetails(entity.getId(), entity.getCustomerId(),
-            entity.getType(), entity.getBalance(), entity.getCurrency());
+            entity.getType(), entity.getBalance(), entity.getCurrency(), entity.getStatus());
     }
 }

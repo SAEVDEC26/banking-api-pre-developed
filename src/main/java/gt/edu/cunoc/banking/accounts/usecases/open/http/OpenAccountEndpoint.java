@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.accounts.usecases.open.http;
 
+import gt.edu.cunoc.banking.accounts.domain.AccountStatus;
 import gt.edu.cunoc.banking.accounts.domain.AccountType;
 import gt.edu.cunoc.banking.accounts.domain.Currency;
 import gt.edu.cunoc.banking.accounts.usecases.open.core.OpenAccountCommand;
@@ -44,7 +45,7 @@ class OpenAccountEndpoint {
     }
 
     private record OpenAccountResponse(Long id, Long customerId, AccountType type, BigDecimal balance,
-            Currency currency) {
+            Currency currency, AccountStatus status) {
     }
 
     private static final class OpenAccountWebMapper {
@@ -57,7 +58,7 @@ class OpenAccountEndpoint {
 
         static OpenAccountResponse toResponse(OpenAccountResult result) {
             return new OpenAccountResponse(result.id(), result.customerId(),
-                result.type(), result.balance(), result.currency());
+                result.type(), result.balance(), result.currency(), result.status());
         }
     }
 }

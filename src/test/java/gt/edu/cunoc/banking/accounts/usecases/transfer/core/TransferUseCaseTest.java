@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import gt.edu.cunoc.banking.accounts.core.port.out.IAccountRepository;
 import gt.edu.cunoc.banking.accounts.core.port.out.IMovementRepository;
 import gt.edu.cunoc.banking.accounts.domain.Account;
+import gt.edu.cunoc.banking.accounts.domain.AccountStatus;
 import gt.edu.cunoc.banking.accounts.domain.AccountType;
 import gt.edu.cunoc.banking.accounts.domain.AmountTooSmallToConvertException;
 import gt.edu.cunoc.banking.accounts.domain.Currency;
@@ -108,7 +109,7 @@ class TransferUseCaseTest {
     }
 
     private static Account account(Long id, String balance, Currency currency) {
-        return new Account(id, 10L + id, AccountType.SAVINGS, money(balance, currency));
+        return new Account(id, 10L + id, AccountType.SAVINGS, money(balance, currency), AccountStatus.ACTIVE);
     }
 
     private static Money money(String amount, Currency currency) {
@@ -132,7 +133,7 @@ class TransferUseCaseTest {
         @Override
         public Optional<Account> findById(Long id) {
             return Optional.ofNullable(byId.get(id)).map(a ->
-                new Account(a.getId(), a.getCustomerId(), a.getType(), a.getBalance()));
+                new Account(a.getId(), a.getCustomerId(), a.getType(), a.getBalance(), a.getStatus()));
         }
 
         @Override
