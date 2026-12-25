@@ -135,6 +135,10 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
     caso de uso. Todo consumidor pasa por `IncomingEvents.handle`, que descarta duplicados y es una transacción:
     dentro no se hacen llamadas HTTP ni se envían correos.
 
+37. Una operación que cambia datos de varios servicios es una SAGA: su estado se guarda en cada paso, cada
+    transición se puede repetir sin efecto doble y solo se compensa con una respuesta definitiva. Sin respuesta,
+    pasa a revisión. Los fallos simulados se configuran únicamente en el perfil `demo`.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar

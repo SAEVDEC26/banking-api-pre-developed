@@ -21,7 +21,7 @@ spring:
             - id: accounts
               uri: lb://accounts-service
               predicates:
-                - Path=/api/v1/customers/*/accounts,/api/v1/accounts/**,/api/v1/transfers
+                - Path=/api/v1/customers/*/accounts,/api/v1/accounts/**,/api/v1/transfers,/api/v1/interbank-transfers/**
             - id: customers
               uri: lb://customers-service
               predicates:

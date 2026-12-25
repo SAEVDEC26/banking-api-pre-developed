@@ -28,7 +28,8 @@ class ListAccountsByCustomerEndpoint {
     }
 
     private record ListAccountsByCustomerResponse(
-        Long id, Long customerId, AccountType type, BigDecimal balance, Currency currency, AccountStatus status
+        Long id, Long customerId, AccountType type, BigDecimal balance, BigDecimal available, Currency currency,
+        AccountStatus status
     ) {
     }
 
@@ -42,7 +43,7 @@ class ListAccountsByCustomerEndpoint {
         static List<ListAccountsByCustomerResponse> toResponse(List<AccountDetails> accounts) {
             return accounts.stream()
                 .map(a -> new ListAccountsByCustomerResponse(a.id(), a.customerId(), a.type(), a.balance(),
-                    a.currency(), a.status()))
+                    a.available(), a.currency(), a.status()))
                 .toList();
         }
     }

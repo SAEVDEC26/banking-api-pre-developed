@@ -1,0 +1,48 @@
+### SAGA: transferencia de Lucía a otro banco. Repetir la petición 5 para ver cómo avanza el estado.
+@gateway = http://127.0.0.1:8080
+
+### 1. Token de Lucía (cuenta 2: ahorro, Q1,500)
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "lucia", "password": "Demo#2026"}
+
+> {% client.global.set("luciaToken", response.body.accessToken); %}
+
+### 2. Cuenta de destino normal -> 202 FUNDS_HELD y, en unos segundos, COMPLETED
+POST {{gateway}}/api/v1/interbank-transfers
+Authorization: Bearer {{luciaToken}}
+Idempotency-Key: {{$random.uuid}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "bankCode": "BANCOX", "targetAccount": "1234567890", "amount": 500.00}
+
+> {% client.global.set("transferId", response.body.id); %}
+
+### 3. Cuenta terminada en 0000 -> el otro banco rechaza: CANCELLED y fondos liberados
+POST {{gateway}}/api/v1/interbank-transfers
+Authorization: Bearer {{luciaToken}}
+Idempotency-Key: {{$random.uuid}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "bankCode": "BANCOX", "targetAccount": "1234560000", "amount": 500.00}
+
+> {% client.global.set("transferId", response.body.id); %}
+
+### 4. Cuenta terminada en 9999 -> el otro banco no contesta: a los 20 s, UNDER_REVIEW con los fondos retenidos
+POST {{gateway}}/api/v1/interbank-transfers
+Authorization: Bearer {{luciaToken}}
+Idempotency-Key: {{$random.uuid}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "bankCode": "BANCOX", "targetAccount": "1234569999", "amount": 100.00}
+
+> {% client.global.set("transferId", response.body.id); %}
+
+### 5. Estado de la última transferencia
+GET {{gateway}}/api/v1/interbank-transfers/{{transferId}}
+Authorization: Bearer {{luciaToken}}
+
+### 6. Saldo y disponible
+GET {{gateway}}/api/v1/customers/1/accounts
+Authorization: Bearer {{luciaToken}}

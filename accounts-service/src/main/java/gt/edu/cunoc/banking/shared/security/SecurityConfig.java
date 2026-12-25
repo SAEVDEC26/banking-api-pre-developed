@@ -35,7 +35,7 @@ class SecurityConfig {
                     owner.isTeller(authentication.get())
                         || owner.ownsAccount(authentication.get(), context.getVariables().get("id"))))
                 // El dueño de la cuenta de origen se comprueba en TransferEndpoint (viene en el cuerpo).
-                .requestMatchers(HttpMethod.POST, "/api/v1/transfers").hasRole("CUSTOMER")
+                .requestMatchers(HttpMethod.POST, "/api/v1/transfers", "/api/v1/interbank-transfers").hasRole("CUSTOMER")
                 .requestMatchers("/api/v1/accounts", "/api/v1/accounts/**").hasRole("TELLER")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2

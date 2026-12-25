@@ -23,7 +23,7 @@ class DatabaseConstraintsIT {
     @Test
     void flywayAppliesEveryMigrationOnPostgres() {
         assertThat(jdbc.sql("SELECT MAX(CAST(version AS INTEGER)) FROM flyway_schema_history WHERE success")
-            .query(String.class).single()).isEqualTo("3");
+            .query(String.class).single()).isEqualTo("4");
     }
 
     @Test
@@ -43,5 +43,14 @@ class DatabaseConstraintsIT {
                 """).update())
             .isInstanceOf(DataIntegrityViolationException.class)
             .hasMessageContaining("ck_accounts_currency");
+    }
+
+    @Test
+    void rejectsHoldingMoreThanTheBalance() {
+        assertThatThrownBy(() -> jdbc.sql("""
+                INSERT INTO accounts (customer_id, account_type, balance, held) VALUES (1, 'SAVINGS', 10, 10.01)
+                """).update())
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .hasMessageContaining("ck_accounts_held");
     }
 }

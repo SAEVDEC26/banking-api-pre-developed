@@ -31,6 +31,7 @@ Sesión del 3 de diciembre de 2026
 | [0020](#adr-0020--llamadas-entre-servicios-con-un-token-propio) | Token de servicio de un minuto y con destinatario en `/internal/**` | Propuesto |
 | [0021](#adr-0021--resiliencia-en-las-llamadas-http-con-resilience4j) | Tiempos límite, reintentos solo en consultas y Circuit Breaker | Propuesto |
 | [0022](#adr-0022--outbox-y-consumidor-idempotente) | Ningún evento se pierde ni cuenta dos veces | Propuesto |
+| [0023](#adr-0023--transferencias-a-otro-banco-como-saga-por-coreografía) | SAGA por coreografía con fondos retenidos y revisión manual | Propuesto |
 
 ---
 
@@ -403,6 +404,22 @@ Sesión del 3 de diciembre de 2026
 | Consecuencias positivas | Con RabbitMQ caído las operaciones siguen y los eventos salen cuando vuelve. Un mensaje repetido no repite el efecto. |
 | Consecuencias negativas | Hasta un segundo de retraso y una consulta por segundo. Las dos tablas crecen: falta un proceso que borre lo antiguo. `UserRegistered` todavía puede perderse. RabbitMQ descarta un evento que ninguna cola espera: cada consumidor debe haber arrancado al menos una vez antes de publicar. |
 | Revisión | Si el retraso o la carga de la consulta importan, pasar a (d). |
+
+---
+
+## ADR-0023 — Transferencias a otro banco como SAGA por coreografía
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Una transferencia a otro banco cambia datos en `accounts-service` y en un sistema ajeno. No hay una transacción que cubra a los dos, y el otro banco puede rechazar o no contestar. |
+| Alternativas | (a) Llamada HTTP dentro de la transacción. (b) SAGA por orquestación. (c) SAGA por coreografía. |
+| Decisión | (c): `accounts-service` retiene los fondos y publica `FundsHeld`; `interbank-service` envía la orden y publica `TransferAccepted` o `TransferRejected`; `accounts-service` descuenta o libera. El estado queda en `interbank_transfers` y se consulta en `GET /api/v1/interbank-transfers/{id}`. Sin respuesta a tiempo pasa a `UNDER_REVIEW` y los fondos siguen retenidos. |
+| Consecuencias positivas | Cada paso es una transacción local y se puede repetir. El saldo retenido no se usa dos veces. Reutiliza el Outbox y el consumidor idempotente. |
+| Consecuencias negativas | El flujo completo no se ve en un solo lugar; hay que seguir el `traceId`. Una transferencia en revisión necesita a una persona: todavía no hay una operación para resolverla, salvo que llegue la respuesta tardía. El reporte diario y los correos todavía no incluyen estas transferencias. |
+| Revisión | Con más de tres participantes o ramas, pasar a (b). |
 
 ---
 

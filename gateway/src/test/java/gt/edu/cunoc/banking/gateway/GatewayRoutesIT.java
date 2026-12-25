@@ -61,6 +61,7 @@ class GatewayRoutesIT {
         "/api/v1/reports/daily-activity,             banking-api",
         "/api/v1/audit-events,                       banking-api",
         "/api/v1/accounts/1/statement,               accounts-service",
+        "/api/v1/interbank-transfers/7,              accounts-service",
         "/api/v1/transfers,                          accounts-service"
     })
     void sendsEachPathToItsService(String path, String service) throws Exception {

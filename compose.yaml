@@ -119,6 +119,21 @@ services:
       mailpit:
         condition: service_started
 
+  interbank-service:
+    <<: *app
+    build: ./interbank-service
+    environment:
+      <<: *app-env
+      SPRING_PROFILES_ACTIVE: docker,demo
+      DB_HOST: postgres
+      INTERBANK_DB_PASSWORD: ${INTERBANK_DB_PASSWORD}
+    depends_on:
+      <<: *platform
+      databases:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
   postgres:
     image: postgres:17
     environment:

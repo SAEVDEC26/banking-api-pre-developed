@@ -31,6 +31,9 @@ class AccountJpaEntity {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
 
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal held;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 3)
     private Currency currency;
@@ -41,12 +44,13 @@ class AccountJpaEntity {
 
     protected AccountJpaEntity() { }
 
-    public AccountJpaEntity(Long id, Long customerId, AccountType type, BigDecimal balance, Currency currency,
-            AccountStatus status) {
+    public AccountJpaEntity(Long id, Long customerId, AccountType type, BigDecimal balance, BigDecimal held,
+            Currency currency, AccountStatus status) {
         this.id = id;
         this.customerId = customerId;
         this.type = type;
         this.balance = balance;
+        this.held = held;
         this.currency = currency;
         this.status = status;
     }
@@ -55,6 +59,8 @@ class AccountJpaEntity {
     public Long getCustomerId() { return customerId; }
     public AccountType getType() { return type; }
     public BigDecimal getBalance() { return balance; }
+    public BigDecimal getHeld() { return held; }
+
     public Currency getCurrency() { return currency; }
     public AccountStatus getStatus() { return status; }
 }

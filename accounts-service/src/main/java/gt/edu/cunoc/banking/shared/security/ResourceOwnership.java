@@ -26,6 +26,10 @@ public class ResourceOwnership {
         return own != null && own.toString().equals(customerId);
     }
 
+    public boolean ownsCustomer(Authentication caller, Long customerId) {
+        return customerId != null && ownsCustomer(caller, customerId.toString());
+    }
+
     public boolean ownsAccount(Authentication caller, Long accountId) {
         Long own = customerIdOf(caller);
         return own != null && accountId != null && accounts.findSummariesByCustomerId(own).stream()
