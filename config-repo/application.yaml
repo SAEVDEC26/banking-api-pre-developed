@@ -1,0 +1,4 @@
+# Común a todos los servicios. Aquí nunca van secretos: este archivo se versiona y se entrega por HTTP.
+eureka:
+  client:
+    registry-fetch-interval-seconds: 5     # solo para la demostración; por defecto, 30 s
