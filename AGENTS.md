@@ -1,6 +1,9 @@
 # Banking API — reglas para agentes de código
 
-Proyecto didáctico: API bancaria en Java 25, Spring Boot 4.2, Spring Data JPA y PostgreSQL (Docker Compose).
+Proyecto didáctico: sistema bancario en Java 25, Spring Boot 4.2, Spring Cloud 2026.0, PostgreSQL y RabbitMQ
+(Docker Compose). Servicios de negocio: `customers-service` (8082), `accounts-service` (8083),
+`notifications-service` (8084), `interbank-service` (8085) y `banking-api` (8081: identidad, reportes, bitácora y
+perfil). Infraestructura: `gateway` (8080), `discovery-server` (8761) y `config-server` (8888).
 Cada aplicación vive en su carpeta con su propio `pom.xml` y su Maven Wrapper; los comandos se ejecutan dentro
 de esa carpeta. `compose.yaml`, `docs/`, `http/` y `.env` son comunes y están en la raíz.
 El esquema lo crean las migraciones de Flyway (`src/main/resources/db/migration`); las pruebas usan H2 en
@@ -16,6 +19,7 @@ Clean Architecture y REPR, con decisiones pragmáticas. Segunda etapa: validaci�
 entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato OpenAPI al día. Tercera
 etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consultas parametrizadas.
 Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y notificaciones después del commit.
+Quinta etapa: microservicios, eventos con RabbitMQ y una SAGA.
 
 ## Reglas
 1. Un slice por caso de uso: `<modulo>/usecases/<caso>/http` (un solo archivo, `<Caso>Endpoint`, con el
@@ -31,12 +35,12 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 4. Los casos de uso (`<Caso>UseCase`) no reciben Requests ni devuelven Responses HTTP, ni usan entidades JPA, `ResponseEntity`,
    `MultipartFile` o `HttpStatus`. Reciben un Command o Query y devuelven un Result o un modelo de lectura.
 5. Decisión pragmática: los casos de uso pueden usar `@Service` y `@Transactional`. Solo `GetCustomerUseCase`
-   no tiene anotaciones y se registra con `@Bean` en `configuration/BankingConfiguration`.
+   (en `customers-service`) no tiene anotaciones y se registra con `@Bean` en `configuration/CustomersConfiguration`.
 6. El dominio está separado de la entidad JPA: `<Entidad>JpaEntity` y su mapper viven en
    `infrastructure/persistence`; el adaptador implementa los puertos de salida.
 7. Un slice no llama a otro slice. Entre módulos solo se importa `<otro-modulo>.core.moduleapi`
-   (`accounts` → `customers`; `identity` → `customers`; `notifications` → `customers` y `accounts`; `reports` →
-   `accounts`); nadie depende de `notifications`, `reports` ni `audit`.
+   (`identity` → `customers`). Si el otro módulo está en otro servicio, su `moduleapi` local declara lo que se
+   necesita de él y lo implementa un adaptador HTTP (regla 33). Nadie depende de `reports` ni `audit`.
    El contrato que un módulo publica para otros módulos vive en `<modulo>/core/moduleapi`; `port/out`
    es solo para lo que el módulo necesita de afuera (base de datos, correo, almacenamiento).
    Una consulta que une datos de varios módulos es una composición en `composition/<consulta>`
@@ -49,7 +53,7 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
    (`@RestControllerAdvice`), con `ProblemDetail`. Las excepciones de aplicación no conocen HTTP: heredan
    de `NotFoundException`, `ConflictException` o `InvalidInputException` (`shared/errors`), y el
    manejador traduce tipo → código. Los Endpoints no tienen `@ExceptionHandler` locales.
-10. Se conservan rutas, códigos HTTP y JSON de éxito, salvo en el paso que pida cambiarlos. El formato de los errores, `docs/openapi.yaml` y
+10. Se conservan rutas, códigos HTTP y JSON de éxito, salvo en el paso que pida cambiarlos. El formato de los errores, `docs/openapi/` y
     las aserciones de las pruebas de integración cambian solo en el paso que lo pida.
 11. DDD táctico solo donde el paso lo pida (hoy: el *value object* `Money` y el agregado `Account`: las
     invariantes viven en la raíz, que expone operaciones y no *setters*). Sin Mediator, sin módulos Maven,

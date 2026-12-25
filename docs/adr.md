@@ -141,7 +141,7 @@ Sesión del 3 de diciembre de 2026
 
 **Pregunta para el laboratorio:** el hallazgo de `/api/customers/abc`, ¿es un error de código o una consecuencia de la decisión? ¿Qué excepciones propias del dominio crearían?
 
-> Evidencia: los casos de esta tabla se observaron con la API en ejecución el 3 de diciembre de 2026 y están documentados en `docs/openapi.yaml`.
+> Evidencia: los casos de esta tabla se observaron con la API en ejecución el 3 de diciembre de 2026 y están documentados en `docs/openapi.yaml` (en el historial de Git; hoy, `docs/openapi/`).
 
 ---
 
