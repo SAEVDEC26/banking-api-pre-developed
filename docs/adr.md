@@ -30,6 +30,7 @@ Sesión del 3 de diciembre de 2026
 | [0019](#adr-0019--una-base-de-datos-por-servicio) | Una base y un usuario por servicio en el mismo PostgreSQL | Propuesto |
 | [0020](#adr-0020--llamadas-entre-servicios-con-un-token-propio) | Token de servicio de un minuto y con destinatario en `/internal/**` | Propuesto |
 | [0021](#adr-0021--resiliencia-en-las-llamadas-http-con-resilience4j) | Tiempos límite, reintentos solo en consultas y Circuit Breaker | Propuesto |
+| [0022](#adr-0022--outbox-y-consumidor-idempotente) | Ningún evento se pierde ni cuenta dos veces | Propuesto |
 
 ---
 
@@ -386,6 +387,22 @@ Sesión del 3 de diciembre de 2026
 | Consecuencias positivas | Con el circuito abierto se responde de inmediato y el servicio caído no recibe más carga. |
 | Consecuencias negativas | La primera consulta con el servicio caído puede tardar varios segundos por los reintentos. La ventana de 6 llamadas es de demostración. |
 | Revisión | Ajustar ventana y umbral con tráfico real. |
+
+---
+
+## ADR-0022 — Outbox y consumidor idempotente
+
+**Fecha:** 2026-12-25
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Publicar en RabbitMQ después del commit perdía el evento si el broker no respondía o el proceso caía en ese instante. RabbitMQ, además, puede entregar dos veces el mismo mensaje. |
+| Alternativas | (a) Publicar antes del commit. (b) Transacción distribuida entre PostgreSQL y RabbitMQ. (c) Outbox con un proceso que consulta la tabla. (d) Outbox con captura de cambios (Debezium). |
+| Decisión | (c) en `customers-service` y `accounts-service`: el evento se guarda en `outbox_events` con el cambio, y `OutboxRelay` lo envía cada segundo y lo marca cuando el broker confirma. Los consumidores anotan cada evento en `processed_events`, en la misma transacción que su efecto. `banking-api` publica solo `UserRegistered`, que únicamente alimenta la bitácora, y conserva la publicación directa. |
+| Consecuencias positivas | Con RabbitMQ caído las operaciones siguen y los eventos salen cuando vuelve. Un mensaje repetido no repite el efecto. |
+| Consecuencias negativas | Hasta un segundo de retraso y una consulta por segundo. Las dos tablas crecen: falta un proceso que borre lo antiguo. `UserRegistered` todavía puede perderse. RabbitMQ descarta un evento que ninguna cola espera: cada consumidor debe haber arrancado al menos una vez antes de publicar. |
+| Revisión | Si el retraso o la carga de la consulta importan, pasar a (d). |
 
 ---
 

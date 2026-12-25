@@ -23,7 +23,7 @@ class DatabaseConstraintsIT {
     @Test
     void flywayAppliesEveryMigrationOnPostgres() {
         assertThat(jdbc.sql("SELECT MAX(CAST(version AS INTEGER)) FROM flyway_schema_history WHERE success")
-            .query(String.class).single()).isEqualTo("2");
+            .query(String.class).single()).isEqualTo("3");
     }
 
     @Test

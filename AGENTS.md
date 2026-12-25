@@ -131,6 +131,10 @@ Cuarta etapa: límites de módulos verificables, DDD táctico en `accounts` y no
 35. Los eventos entre servicios viajan en `EventEnvelope` por el exchange `banking.events`; cada consumidor tiene
     su cola y la recibe por `IncomingEvents.handle`. No se comparte una librería: cada servicio tiene su copia.
 
+36. El evento se guarda en `outbox_events` dentro de la transacción del caso de uso; nadie llama a RabbitMQ desde un
+    caso de uso. Todo consumidor pasa por `IncomingEvents.handle`, que descarta duplicados y es una transacción:
+    dentro no se hacen llamadas HTTP ni se envían correos.
+
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
 - Al terminar: ejecutar las pruebas, listar los archivos creados, modificados y eliminados, e indicar
