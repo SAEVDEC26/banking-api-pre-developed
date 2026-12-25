@@ -17,7 +17,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
@@ -122,11 +125,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             "La petición tiene parámetros inválidos");
         List<Map<String, String>> errors = ex.getParameterValidationResults().stream()
             .flatMap(result -> result.getResolvableErrors().stream()
-                .map(error -> Map.of("field", result.getMethodParameter().getParameterName(),
+                .map(error -> Map.of("field", error instanceof FieldError field
+                        ? field.getField() : result.getMethodParameter().getParameterName(),
                     "message", messageOf(error.getDefaultMessage()))))
             .toList();
         problem.setProperty("errors", errors);
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    // Falta un dato obligatorio fuera del cuerpo, por ejemplo la cabecera Idempotency-Key.
+    @Override
+    protected ResponseEntity<Object> handleServletRequestBindingException(
+            ServletRequestBindingException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detail = ex instanceof MissingRequestHeaderException missing
+            ? "Falta la cabecera " + missing.getHeaderName() : "Falta un dato obligatorio de la petición";
+        return handleExceptionInternal(ex, problem(HttpStatus.BAD_REQUEST, "missing-value",
+            "Dato obligatorio ausente", detail), headers, status, request);
     }
 
     // Tipo de parámetro incorrecto (por ejemplo, /api/customers/abc): sin el mensaje de conversión.

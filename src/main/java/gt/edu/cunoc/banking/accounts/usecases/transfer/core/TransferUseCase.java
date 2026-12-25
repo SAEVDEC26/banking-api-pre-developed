@@ -72,8 +72,8 @@ public class TransferUseCase {
         Instant now = Instant.now();
         Account savedSource = accounts.save(source);
         Account savedTarget = accounts.save(target);
-        movements.save(Movement.debit(transferId, source.getId(), debited.amount(), appliedRate, now));
-        movements.save(Movement.credit(transferId, target.getId(), credited.amount(), appliedRate, now));
+        movements.save(Movement.transferDebit(transferId, source, debited, appliedRate, now));
+        movements.save(Movement.transferCredit(transferId, target, credited, appliedRate, now));
         // Se publica dentro de la transacción; los suscriptores lo reciben solo si se confirma.
         events.publishEvent(new TransferCompleted(source.getId(), target.getId(),
             source.getCustomerId(), debited.amount(), debited.currency().name(), now));

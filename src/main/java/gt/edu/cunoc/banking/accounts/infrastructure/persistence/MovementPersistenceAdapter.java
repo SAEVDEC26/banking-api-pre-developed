@@ -1,14 +1,15 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
+import gt.edu.cunoc.banking.accounts.core.port.out.IMovementQueryRepository;
 import gt.edu.cunoc.banking.accounts.core.port.out.IMovementRepository;
 import gt.edu.cunoc.banking.accounts.domain.Movement;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-// Adaptador de salida: guarda movimientos con Spring Data JPA.
+// Adaptador de salida: guarda y consulta movimientos con Spring Data JPA.
 @Component
-class MovementPersistenceAdapter implements IMovementRepository {
-
+class MovementPersistenceAdapter implements IMovementRepository, IMovementQueryRepository {
     private final MovementJpaRepository movements;
 
     MovementPersistenceAdapter(MovementJpaRepository movements) {
@@ -19,6 +20,12 @@ class MovementPersistenceAdapter implements IMovementRepository {
     @Override
     @Transactional
     public Movement save(Movement movement) {
-        return MovementPersistenceMapper.toDomain(movements.save(MovementPersistenceMapper.toEntity(movement)));
+        return movements.save(new MovementJpaEntity(movement)).toDomain();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Movement> findByIdempotencyKey(String idempotencyKey) {
+        return movements.findByIdempotencyKey(idempotencyKey).map(MovementJpaEntity::toDomain);
     }
 }

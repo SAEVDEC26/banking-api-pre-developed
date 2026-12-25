@@ -1,6 +1,8 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
+import gt.edu.cunoc.banking.accounts.domain.Movement;
 import gt.edu.cunoc.banking.accounts.domain.MovementType;
+import gt.edu.cunoc.banking.accounts.domain.OperationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,12 +18,12 @@ import java.util.UUID;
 @Entity
 @Table(name = "movements")
 class MovementJpaEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "transfer_id", nullable = false)
+    // Solo en las transferencias: une el débito con su crédito.
+    @Column(name = "transfer_id")
     private UUID transferId;
 
     @Column(name = "account_id", nullable = false)
@@ -31,34 +33,43 @@ class MovementJpaEntity {
     @Column(name = "movement_type", nullable = false, length = 10)
     private MovementType type;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private OperationType operation;
+
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
+
+    @Column(name = "balance_after", precision = 19, scale = 2)
+    private BigDecimal balanceAfter;
 
     // Tasa aplicada en una transferencia entre monedas; null si fue en la misma moneda.
     @Column(name = "exchange_rate", precision = 19, scale = 6)
     private BigDecimal exchangeRate;
+
+    @Column(name = "idempotency_key", length = 64, unique = true)
+    private String idempotencyKey;
 
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 
     protected MovementJpaEntity() { }
 
-    public MovementJpaEntity(Long id, UUID transferId, Long accountId, MovementType type,
-            BigDecimal amount, BigDecimal exchangeRate, Instant occurredAt) {
-        this.id = id;
-        this.transferId = transferId;
-        this.accountId = accountId;
-        this.type = type;
-        this.amount = amount;
-        this.exchangeRate = exchangeRate;
-        this.occurredAt = occurredAt;
+    MovementJpaEntity(Movement movement) {
+        this.id = movement.getId();
+        this.transferId = movement.getTransferId();
+        this.accountId = movement.getAccountId();
+        this.type = movement.getType();
+        this.operation = movement.getOperation();
+        this.amount = movement.getAmount();
+        this.balanceAfter = movement.getBalanceAfter();
+        this.exchangeRate = movement.getExchangeRate();
+        this.idempotencyKey = movement.getIdempotencyKey();
+        this.occurredAt = movement.getOccurredAt();
     }
 
-    public Long getId() { return id; }
-    public UUID getTransferId() { return transferId; }
-    public Long getAccountId() { return accountId; }
-    public MovementType getType() { return type; }
-    public BigDecimal getAmount() { return amount; }
-    public BigDecimal getExchangeRate() { return exchangeRate; }
-    public Instant getOccurredAt() { return occurredAt; }
+    Movement toDomain() {
+        return new Movement(id, transferId, accountId, type, operation, amount, balanceAfter, exchangeRate,
+            idempotencyKey, occurredAt);
+    }
 }

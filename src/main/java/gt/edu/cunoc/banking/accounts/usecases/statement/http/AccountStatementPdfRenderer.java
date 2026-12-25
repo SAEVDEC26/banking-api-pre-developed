@@ -2,6 +2,7 @@ package gt.edu.cunoc.banking.accounts.usecases.statement.http;
 
 import gt.edu.cunoc.banking.accounts.core.readmodel.StatementLine;
 import gt.edu.cunoc.banking.accounts.domain.MovementType;
+import gt.edu.cunoc.banking.accounts.domain.OperationType;
 import gt.edu.cunoc.banking.accounts.usecases.statement.core.AccountStatementResult;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
@@ -54,21 +55,30 @@ final class AccountStatementPdfRenderer {
     }
 
     private static PdfPTable movementsTable(AccountStatementResult statement) {
-        PdfPTable table = new PdfPTable(new float[] {3, 2, 2, 5});   // anchos relativos de las columnas
+        PdfPTable table = new PdfPTable(new float[] {3, 2, 2, 2, 5});   // anchos relativos de las columnas
         table.setWidthPercentage(100);
         table.setHeaderRows(1);   // el encabezado se repite si la tabla continúa en otra página
-        for (String title : new String[] {"Fecha", "Tipo", "Monto", "Transferencia"}) {
+        for (String title : new String[] {"Fecha", "Operación", "Tipo", "Monto", "Transferencia"}) {
             table.addCell(cell(title, HEADER, Element.ALIGN_LEFT));
         }
         for (StatementLine line : statement.lines()) {
             table.addCell(cell(line.occurredAt().atZoneSameInstant(BANK_ZONE).format(DATE_TIME), BODY,
                 Element.ALIGN_LEFT));
+            table.addCell(cell(operationName(line.operation()), BODY, Element.ALIGN_LEFT));
             table.addCell(cell(line.movementType() == MovementType.DEBIT ? "Débito" : "Crédito", BODY,
                 Element.ALIGN_LEFT));
             table.addCell(cell(line.amount().toPlainString(), BODY, Element.ALIGN_RIGHT));
-            table.addCell(cell(line.transferId().toString(), BODY, Element.ALIGN_LEFT));
+            table.addCell(cell(line.transferId() == null ? "" : line.transferId().toString(), BODY, Element.ALIGN_LEFT));
         }
         return table;
+    }
+
+    private static String operationName(OperationType operation) {
+        return switch (operation) {
+            case DEPOSIT -> "Depósito";
+            case WITHDRAWAL -> "Retiro";
+            case TRANSFER -> "Transferencia";
+        };
     }
 
     private static Paragraph totals(AccountStatementResult statement) {

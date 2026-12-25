@@ -20,7 +20,7 @@ class AccountStatementJdbcAdapter implements IAccountStatementQueryRepository {
     @Override
     public List<StatementLine> findLines(Long accountId, OffsetDateTime from, OffsetDateTime to) {
         return jdbc.sql("""
-                SELECT occurred_at, movement_type, amount, transfer_id
+                SELECT occurred_at, movement_type, operation, amount, balance_after, transfer_id
                 FROM movements
                 WHERE account_id = :accountId
                   AND occurred_at >= :from AND occurred_at < :to

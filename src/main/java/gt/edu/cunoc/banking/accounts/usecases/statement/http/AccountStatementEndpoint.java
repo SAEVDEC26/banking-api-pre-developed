@@ -1,6 +1,7 @@
 package gt.edu.cunoc.banking.accounts.usecases.statement.http;
 
 import gt.edu.cunoc.banking.accounts.domain.MovementType;
+import gt.edu.cunoc.banking.accounts.domain.OperationType;
 import gt.edu.cunoc.banking.accounts.usecases.statement.core.AccountStatementQuery;
 import gt.edu.cunoc.banking.accounts.usecases.statement.core.AccountStatementResult;
 import gt.edu.cunoc.banking.accounts.usecases.statement.core.AccountStatementUseCase;
@@ -59,7 +60,8 @@ class AccountStatementEndpoint {
 
     private record AccountStatementResponse(Long accountId, LocalDate from, LocalDate to, List<Line> lines) {
 
-        public record Line(OffsetDateTime occurredAt, MovementType type, BigDecimal amount, UUID transferId) {
+        public record Line(OffsetDateTime occurredAt, MovementType type, OperationType operation,
+                BigDecimal amount, BigDecimal balanceAfter, UUID transferId) {
         }
     }
 
@@ -75,7 +77,7 @@ class AccountStatementEndpoint {
             return new AccountStatementResponse(result.accountId(), result.from(), result.to(),
                 result.lines().stream()
                     .map(line -> new AccountStatementResponse.Line(line.occurredAt(), line.movementType(),
-                        line.amount(), line.transferId()))
+                        line.operation(), line.amount(), line.balanceAfter(), line.transferId()))
                     .toList());
         }
     }
