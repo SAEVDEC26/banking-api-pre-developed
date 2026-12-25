@@ -3,7 +3,7 @@
 # El tipo de cambio se consulta a la API pública de Frankfurter (https://frankfurter.dev): requiere internet.
 # Las credenciales y las claves se leen de .env (no se versiona; ver .env.example).
 #   Todo en contenedores:             docker compose up --build -d --wait
-#   Solo apoyo, y las apps en el IDE: docker compose up -d postgres mailpit rustfs
+#   Solo apoyo, y las apps en el IDE: docker compose up -d postgres rabbitmq mailpit rustfs
 
 # Lo que comparten las aplicaciones Java. El límite de memoria evita que cada JVM tome la del equipo.
 x-app: &app
@@ -18,6 +18,9 @@ x-app-env: &app-env
   EUREKA_URL: http://discovery-server:8761/eureka/
   CONFIG_URL: http://config-server:8888
   JWT_SECRET: ${JWT_SECRET}
+  RABBIT_HOST: rabbitmq
+  RABBIT_USER: ${RABBIT_USER}
+  RABBIT_PASSWORD: ${RABBIT_PASSWORD}
 
 services:
   discovery-server:
@@ -63,6 +66,8 @@ services:
       <<: *platform
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
       mailpit:
         condition: service_started
       rustfs:
@@ -82,6 +87,24 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d banking"]
       interval: 5s
       timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management       # intermediario de eventos entre servicios
+    mem_limit: 512m
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD}
+    ports:
+      - "127.0.0.1:5672:5672"          # para las aplicaciones desde el IDE
+      - "127.0.0.1:15672:15672"        # panel web: exchanges, colas y mensajes
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      start_period: 20s
       retries: 10
 
   mailpit:
@@ -109,3 +132,4 @@ services:
 volumes:
   banking-data:
   rustfs-data:
+  rabbitmq-data:
