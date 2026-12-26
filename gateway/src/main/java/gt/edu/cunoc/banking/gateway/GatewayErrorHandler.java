@@ -26,6 +26,8 @@ class GatewayErrorHandler {
     // Falta el token, venció o la firma no coincide: la petición no llega a ningún servicio.
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ProblemDetail> unauthenticated(AuthenticationException failure, HttpServletRequest request) {
+        log.warn("{} {} -> 401: {}", request.getMethod(), request.getRequestURI(),
+            failure.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
             .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
             .body(problem(HttpStatus.UNAUTHORIZED, "Se requiere un token válido", request));

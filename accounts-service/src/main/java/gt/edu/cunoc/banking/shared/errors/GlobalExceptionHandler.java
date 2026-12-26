@@ -39,31 +39,37 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
     ProblemDetail notFound(NotFoundException ex, HttpServletRequest request) {
+        logFailure(ex, HttpStatus.NOT_FOUND, request);
         return at(request, problem(HttpStatus.NOT_FOUND, "not-found", "Recurso no encontrado", ex.getMessage()));
     }
 
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException ex, HttpServletRequest request) {
+        logFailure(ex, HttpStatus.CONFLICT, request);
         return at(request, problem(HttpStatus.CONFLICT, "conflict", "Conflicto con el estado actual", ex.getMessage()));
     }
 
     @ExceptionHandler(BusinessRuleException.class)
     ProblemDetail businessRule(BusinessRuleException ex, HttpServletRequest request) {
+        logFailure(ex, HttpStatus.UNPROCESSABLE_CONTENT, request);
         return at(request, problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule",
             "Regla de negocio incumplida", ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidInputException.class)
     ProblemDetail invalidInput(InvalidInputException ex, HttpServletRequest request) {
+        logFailure(ex, HttpStatus.BAD_REQUEST, request);
         return at(request, problem(HttpStatus.BAD_REQUEST, "invalid-input", "Entrada inválida", ex.getMessage()));
     }
 
     @ExceptionHandler(UnauthorizedException.class)
     ProblemDetail unauthorized(UnauthorizedException ex, HttpServletRequest request) {
+        logFailure(ex, HttpStatus.UNAUTHORIZED, request);
         return at(request, problem(HttpStatus.UNAUTHORIZED, "unauthorized", "No autenticado", ex.getMessage()));
     }
 
     // Un servicio externo no respondió a tiempo o falló: 503, la operación no se hizo y se puede reintentar.
+    // No se registra aquí: el adaptador que lo llamó ya dejó un WARN con la causa.
     @ExceptionHandler(ExternalServiceUnavailableException.class)
     ProblemDetail externalServiceUnavailable(ExternalServiceUnavailableException ex, HttpServletRequest request) {
         return at(request, problem(HttpStatus.SERVICE_UNAVAILABLE, "service-unavailable",
@@ -73,6 +79,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Llega desde ProblemDetailsSecurityHandler: falta el token, venció o la firma no coincide.
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ProblemDetail> unauthenticated(AuthenticationException ex, HttpServletRequest request) {
+        logFailure(ex, HttpStatus.UNAUTHORIZED, request);
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
             .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
             .body(at(request, problem(HttpStatus.UNAUTHORIZED, "unauthorized", "No autenticado",
@@ -82,6 +89,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Token válido, pero sin el rol o sin ser dueño del recurso (desde los filtros o desde un endpoint).
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail forbidden(AccessDeniedException ex, HttpServletRequest request) {
+        logFailure(ex, HttpStatus.FORBIDDEN, request);
         return at(request, problem(HttpStatus.FORBIDDEN, "forbidden", "Acceso denegado",
             "No tiene permiso para realizar esta operación"));
     }
@@ -97,7 +105,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Cualquier otro error: 500 genérico; la traza queda solo en el log del servidor.
     @ExceptionHandler(Exception.class)
     ProblemDetail unexpected(Exception ex, HttpServletRequest request) {
-        log.error("Error no controlado", ex);
+        logFailure(ex, HttpStatus.INTERNAL_SERVER_ERROR, request);
         return at(request, problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Error interno",
             "Ocurrió un error inesperado"));
     }
@@ -162,6 +170,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
+    // Los errores que traduce Spring MVC pasan por aquí: se registran con la misma regla.
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        if (request instanceof ServletWebRequest servlet) {
+            logFailure(ex, statusCode, servlet.getRequest());
+        }
+        return super.handleExceptionInternal(ex, body, headers, statusCode, request);
+    }
+
     // Spring no completa instance: se asignan la ruta y el traceId a todo ProblemDetail.
     @Override
     protected ResponseEntity<Object> createResponseEntity(
@@ -170,6 +188,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             at(servlet.getRequest(), problem);
         }
         return super.createResponseEntity(body, headers, statusCode, request);
+    }
+
+    // Error esperado (4xx): una línea WARN con el tipo; ni traza ni mensaje, que puede llevar datos personales.
+    // Error inesperado (5xx): ERROR con la traza, para encontrar la causa.
+    private static void logFailure(Exception ex, HttpStatusCode status, HttpServletRequest request) {
+        if (status.is5xxServerError()) {
+            log.error("{} {} -> {}: {}", request.getMethod(), request.getRequestURI(), status.value(),
+                ex.getClass().getSimpleName(), ex);
+            return;
+        }
+        log.warn("{} {} -> {}: {}", request.getMethod(), request.getRequestURI(), status.value(),
+            ex.getClass().getSimpleName());
     }
 
     // Ruta de la petición y traceId (lo pone RequestTracingFilter en el MDC): quien recibe el error

@@ -52,7 +52,9 @@ Quinta etapa: microservicios, eventos con RabbitMQ y una SAGA.
 9. Los errores se traducen en un único manejador global, `shared/errors/GlobalExceptionHandler`
    (`@RestControllerAdvice`), con `ProblemDetail`. Las excepciones de aplicación no conocen HTTP: heredan
    de `NotFoundException`, `ConflictException` o `InvalidInputException` (`shared/errors`), y el
-   manejador traduce tipo → código. Los Endpoints no tienen `@ExceptionHandler` locales.
+   manejador traduce tipo → código. Los Endpoints no tienen `@ExceptionHandler` locales. Un error esperado
+   (4xx) se registra en `WARN`, sin traza y con el tipo de la excepción, no su mensaje (puede llevar datos
+   personales); uno inesperado, en `ERROR` con la traza.
 10. Se conservan rutas, códigos HTTP y JSON de éxito, salvo en el paso que pida cambiarlos. El formato de los errores, `docs/openapi/` y
     las aserciones de las pruebas de integración cambian solo en el paso que lo pida.
 11. DDD táctico solo donde el paso lo pida (hoy: el *value object* `Money` y el agregado `Account`: las

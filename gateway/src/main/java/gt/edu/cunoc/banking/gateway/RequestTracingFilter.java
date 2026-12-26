@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.slf4j.event.Level;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -47,10 +48,16 @@ class RequestTracingFilter extends OncePerRequestFilter {
         try {
             chain.doFilter(new RequestWithTraceId(request, traceId), new SingleTraceIdResponse(response));
         } finally {
-            log.info("{} {} -> {} ({} ms)", request.getMethod(), request.getRequestURI(),
-                response.getStatus(), (System.nanoTime() - start) / 1_000_000);
+            log.atLevel(levelOf(request, response)).log("{} {} -> {} ({} ms)", request.getMethod(),
+                request.getRequestURI(), response.getStatus(), (System.nanoTime() - start) / 1_000_000);
             MDC.remove(MDC_KEY);
         }
+    }
+
+    // Docker consulta la salud cada pocos segundos: si responde bien, solo se ve en DEBUG; si falla, en INFO.
+    private static Level levelOf(HttpServletRequest request, HttpServletResponse response) {
+        boolean healthy = request.getRequestURI().startsWith("/actuator/health") && response.getStatus() < 400;
+        return healthy ? Level.DEBUG : Level.INFO;
     }
 
     // La petición original no se puede modificar: se envuelve para que tenga la cabecera.
