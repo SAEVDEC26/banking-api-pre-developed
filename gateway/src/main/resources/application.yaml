@@ -63,6 +63,8 @@ banking:
 logging:
   pattern:
     level: "%5p [%X{traceId:-}]"
+  level:                                   # cada 5 min avisa que vuelve a leer la dirección de Eureka
+    com.netflix.discovery.shared.resolver.aws.ConfigClusterResolver: WARN
 
 management:
   endpoints:

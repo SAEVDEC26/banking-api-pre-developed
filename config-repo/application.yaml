@@ -2,3 +2,7 @@
 eureka:
   client:
     registry-fetch-interval-seconds: 5     # solo para la demostración; por defecto, 30 s
+
+logging:
+  level:                                   # cada 5 min avisa que vuelve a leer la dirección de Eureka
+    com.netflix.discovery.shared.resolver.aws.ConfigClusterResolver: WARN
