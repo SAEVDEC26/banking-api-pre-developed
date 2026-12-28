@@ -1,3 +1,6 @@
+# Orden sugerido: archivo 6 de 6. Ejecutar primero 0, 0b y 0c: guardan los tokens; despues, por numero.
+# Va al final porque cambia el nombre y el correo del cliente 1 (Lucia), abre cuentas y usa saldo de la cuenta 2.
+
 @baseUrl = http://127.0.0.1:8080
 
 ### 0. Iniciar sesion (perfil demo; contrasena de demostracion Demo#2026) -> 200 con accessToken
@@ -28,7 +31,7 @@ Content-Type: application/json
 ### 1. Estado del servicio -> 200
 GET {{baseUrl}}/api/v1/status
 
-### 2. Lista inicial de clientes -> 200 {content: [], page: {...}}
+### 2. Lista de clientes -> 200 {content: [...], page: {...}}; el perfil demo ya carga a Lucia y Carlos
 GET {{baseUrl}}/api/v1/customers
 Authorization: Bearer {{tellerToken}}
 
@@ -109,7 +112,7 @@ Content-Type: application/json
   "type": "SAVINGS"
 }
 
-### 12. Cuentas del cliente -> 200, dos cuentas
+### 12. Cuentas del cliente -> 200, las dos del perfil demo mas las abiertas despues
 GET {{baseUrl}}/api/v1/customers/1/accounts
 Authorization: Bearer {{tellerToken}}
 
@@ -289,9 +292,9 @@ Content-Type: application/json
 {"sourceAccountId": 2, "targetAccountId": 4, "amount": 50.00}
 
 ### 42. Igual que la 41 con el proveedor inalcanzable -> 503 Problem Details (service-unavailable)
-# y los saldos no cambian. Para simularlo, recrear la API con una URL que no responde:
-#   $env:EXCHANGE_RATE_URL='http://127.0.0.1:9'; docker compose up -d api
-# y para volver: Remove-Item Env:EXCHANGE_RATE_URL; docker compose up -d api
+# y los saldos no cambian. Para simularlo, recrear accounts-service con una URL que no responde:
+#   $env:EXCHANGE_RATE_URL='http://127.0.0.1:9'; docker compose up -d accounts-service
+# y para volver: Remove-Item Env:EXCHANGE_RATE_URL; docker compose up -d accounts-service
 POST {{baseUrl}}/api/v1/transfers
 Authorization: Bearer {{luciaToken}}
 Content-Type: application/json

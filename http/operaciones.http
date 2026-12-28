@@ -1,3 +1,7 @@
+# Orden sugerido: archivo 2 de 6 (sigue microservicios.http). Ejecutar las peticiones por numero: la 1 guarda el token.
+# Pensado para una base recien creada: las claves de idempotencia y el usuario nuevo son fijos.
+# No omitir la 7 despues de la 6: la cuenta 1 quedaria bloqueada.
+
 @baseUrl = http://127.0.0.1:8080
 
 # Operaciones agregadas antes de separar servicios. Perfil demo; contrasena de demostracion Demo#2026.

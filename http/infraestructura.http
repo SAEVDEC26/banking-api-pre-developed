@@ -1,3 +1,5 @@
+# Orden sugerido: archivo 1 de 6 (sigue operaciones.http). Ejecutar las peticiones por numero: la 3 guarda el token.
+
 @gateway = http://127.0.0.1:8080
 
 # Eureka: http://127.0.0.1:8761    Configuracion de accounts-service: http://127.0.0.1:8888/accounts-service/default

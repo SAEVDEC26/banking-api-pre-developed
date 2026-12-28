@@ -1,4 +1,5 @@
 ### Eventos: duplicados y reintentos. Se publica a mano por la API de administración de RabbitMQ.
+# Orden sugerido: archivo 4 de 6 (sigue saga.http). Ejecutar las peticiones por número: la 1 guarda el token.
 @gateway = http://127.0.0.1:8080
 @rabbit = http://127.0.0.1:15672
 # Los mismos valores de RABBIT_USER y RABBIT_PASSWORD del .env. No guardar la contraseña real en este archivo.

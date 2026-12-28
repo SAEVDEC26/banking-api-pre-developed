@@ -1,4 +1,5 @@
 ### Llamadas entre servicios y resiliencia. Todo entra por el Gateway (8080).
+# Orden sugerido: archivo 3 de 6 (sigue eventos.http). Ejecutar primero la 1 y la 2: guardan los tokens.
 @gateway = http://127.0.0.1:8080
 
 ### 1. Token de Lucía (cliente 1)

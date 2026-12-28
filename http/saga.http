@@ -1,4 +1,6 @@
 ### SAGA: transferencia de Lucía a otro banco. Repetir la petición 5 para ver cómo avanza el estado.
+# Orden sugerido: archivo 5 de 6 (sigue banking-api.http). Ejecutar primero la 1: guarda el token.
+# Requiere Q1,500 disponibles en la cuenta 2: cada transferencia usa Q500 y la 4 los deja retenidos.
 @gateway = http://127.0.0.1:8080
 
 ### 1. Token de Lucía (cuenta 2: ahorro, Q1,500)
