@@ -108,7 +108,7 @@ services:
       SPRING_PROFILES_ACTIVE: docker,demo
       DB_HOST: postgres
       NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD}
-      SPRING_MAIL_HOST: mailpit            # perfil docker: el correo se envía por SMTP a Mailpit
+      SPRING_MAIL_HOST: mailpit            # en lugar de localhost; los correos se ven en Mailpit
       SPRING_MAIL_PORT: 1025
     depends_on:
       <<: *platform
@@ -190,7 +190,8 @@ services:
   mailpit:
     image: axllent/mailpit           # SMTP de prueba: recibe los correos y los muestra, no los envía
     ports:
-      - "127.0.0.1:8025:8025"        # interfaz web; el SMTP (1025) solo dentro de la red de Compose
+      - "127.0.0.1:8025:8025"        # interfaz web
+      - "127.0.0.1:1025:1025"        # SMTP: lo usa la aplicación cuando se ejecuta desde el IDE
 
   rustfs:
     image: rustfs/rustfs:1.0.7         # almacenamiento de objetos compatible con S3 (reemplaza a MinIO)

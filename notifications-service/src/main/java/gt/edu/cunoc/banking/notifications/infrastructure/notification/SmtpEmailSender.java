@@ -4,15 +4,15 @@ import gt.edu.cunoc.banking.notifications.core.port.out.IEmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
-// Segundo adaptador del mismo puerto: envía por SMTP (Mailpit en Compose). NotificationListeners
+// Segundo adaptador del mismo puerto: envía por SMTP (banking.email.sender=smtp). NotificationListeners
 // y los casos de uso no cambian. Si el servidor no responde, send lanza y la notificación queda FALLIDA.
 @Component
-@Profile("docker")
+@ConditionalOnProperty(name = "banking.email.sender", havingValue = "smtp")
 class SmtpEmailSender implements IEmailSender {
 
     private static final Logger log = LoggerFactory.getLogger(SmtpEmailSender.class);

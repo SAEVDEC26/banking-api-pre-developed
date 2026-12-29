@@ -4,13 +4,13 @@ import gt.edu.cunoc.banking.notifications.core.port.out.IEmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-// Adaptador secundario: simula el proveedor de correo escribiendo en el log.
+// Adaptador secundario: simula el proveedor de correo escribiendo en el log (banking.email.sender=console).
 // Con banking.email.simulate-failure=true falla siempre (demostración del registro FALLIDA).
 @Component
-@Profile("!docker")   // fuera de un contenedor y en las pruebas; en docker se usa SmtpEmailSender
+@ConditionalOnProperty(name = "banking.email.sender", havingValue = "console")
 class ConsoleEmailSender implements IEmailSender {
 
     private static final Logger log = LoggerFactory.getLogger(ConsoleEmailSender.class);
