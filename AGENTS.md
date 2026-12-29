@@ -139,7 +139,8 @@ Quinta etapa: microservicios, eventos con RabbitMQ y una SAGA.
 
 36. El evento se guarda en `outbox_events` dentro de la transacción del caso de uso; nadie llama a RabbitMQ desde un
     caso de uso. Todo consumidor pasa por `IncomingEvents.handle`, que descarta duplicados y es una transacción:
-    dentro no se hacen llamadas HTTP ni se envían correos.
+    dentro no se hacen llamadas HTTP ni se envían correos. Un mensaje que agota los reintentos pasa a `<cola>.dlq`;
+    toda cola de consumo se declara con `MessagingConfiguration.subscription`, que crea las dos.
 
 37. Una operación que cambia datos de varios servicios es una SAGA: su estado se guarda en cada paso, cada
     transición se puede repetir sin efecto doble y solo se compensa con una respuesta definitiva. Sin respuesta,

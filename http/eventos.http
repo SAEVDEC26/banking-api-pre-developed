@@ -1,4 +1,4 @@
-### Eventos: duplicados y reintentos. Se publica a mano por la API de administración de RabbitMQ.
+### Eventos: duplicados, reintentos y mensajes fallidos. Se publica a mano por la API de administración de RabbitMQ.
 # Orden sugerido: archivo 4 de 6 (sigue saga.http). Ejecutar las peticiones por número: la 1 guarda el token.
 @gateway = http://127.0.0.1:8080
 @rabbit = http://127.0.0.1:15672
@@ -37,3 +37,42 @@ Authorization: Bearer {{tellerToken}}
 Content-Type: application/json
 
 {"name": "Olga Outbox", "email": "olga.outbox@example.test"}
+
+### 5. DLQ: publicar un depósito con un monto inválido. El reporte lo intenta 4 veces (unos 7 s) y no puede.
+POST {{rabbit}}/api/exchanges/%2F/banking.events/publish
+Authorization: Basic {{rabbitUser}} {{rabbitPassword}}
+Content-Type: application/json
+
+{
+  "properties": {"content_type": "application/json"},
+  "routing_key": "money.deposited",
+  "payload_encoding": "string",
+  "payload": "{\"eventId\":\"22222222-2222-4222-8222-222222222222\",\"eventType\":\"MoneyDeposited\",\"version\":1,\"occurredAt\":\"2026-12-21T18:00:00Z\",\"correlationId\":\"demo-dlq\",\"actor\":\"cajero\",\"payload\":{\"movementId\":2,\"accountId\":1,\"holderId\":1,\"amount\":\"no-es-un-monto\",\"currency\":\"GTQ\",\"occurredAt\":\"2026-12-21T18:00:00Z\"}}"
+}
+
+### 6. Ver los mensajes fallidos del reporte, sin sacarlos de la cola. La cabecera x-death trae el motivo: rejected.
+POST {{rabbit}}/api/queues/%2F/banking-api.reports.dlq/get
+Authorization: Basic {{rabbitUser}} {{rabbitPassword}}
+Content-Type: application/json
+
+{"count": 10, "ackmode": "ack_requeue_true", "encoding": "auto"}
+
+### 7. Reenviar el evento corregido solo a la cola del reporte: los demás consumidores ya lo recibieron.
+POST {{rabbit}}/api/exchanges/%2F/amq.default/publish
+Authorization: Basic {{rabbitUser}} {{rabbitPassword}}
+Content-Type: application/json
+
+{
+  "properties": {"content_type": "application/json"},
+  "routing_key": "banking-api.reports",
+  "payload_encoding": "string",
+  "payload": "{\"eventId\":\"22222222-2222-4222-8222-222222222222\",\"eventType\":\"MoneyDeposited\",\"version\":1,\"occurredAt\":\"2026-12-21T18:00:00Z\",\"correlationId\":\"demo-dlq\",\"actor\":\"cajero\",\"payload\":{\"movementId\":2,\"accountId\":1,\"holderId\":1,\"amount\":40.0,\"currency\":\"GTQ\",\"occurredAt\":\"2026-12-21T18:00:00Z\"}}"
+}
+
+### 8. El reporte de ese día -> count 1, amount 40
+GET {{gateway}}/api/v1/reports/daily-activity?date=2026-12-21
+Authorization: Bearer {{tellerToken}}
+
+### 9. Vaciar la cola de fallidos después de reenviar -> 204
+DELETE {{rabbit}}/api/queues/%2F/banking-api.reports.dlq/contents
+Authorization: Basic {{rabbitUser}} {{rabbitPassword}}

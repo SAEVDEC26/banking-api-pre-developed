@@ -30,10 +30,16 @@ public class MessagingConfiguration {
         return new JacksonJsonMessageConverter(json);
     }
 
-    // Cola durable de un consumidor, suscrita a los patrones que le interesan.
+    // Cola durable de un consumidor, suscrita a los patrones que le interesan, con su cola de mensajes fallidos
+    // (<cola>.dlq): ahí llegan los que agotan los reintentos, para revisarlos y reenviarlos. Nadie la consume.
     public static Declarables subscription(String queue, String... patterns) {
         List<Declarable> declared = new ArrayList<>();
-        declared.add(QueueBuilder.durable(queue).build());
+        String deadLetters = queue + ".dlq";
+        declared.add(QueueBuilder.durable(deadLetters).build());
+        declared.add(QueueBuilder.durable(queue)
+            .deadLetterExchange("")                   // el exchange por defecto entrega a la cola con ese nombre
+            .deadLetterRoutingKey(deadLetters)
+            .build());
         for (String pattern : patterns) {
             declared.add(new Binding(queue, Binding.DestinationType.QUEUE, EXCHANGE, pattern, null));
         }

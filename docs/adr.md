@@ -423,6 +423,22 @@ Sesión del 3 de diciembre de 2026
 
 ---
 
+## ADR-0024 — Cola de mensajes fallidos por consumidor
+
+**Fecha:** 2026-12-29
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Un mensaje que agotaba los reintentos se descartaba. Solo quedaba el error en el log, y el evento no se podía recuperar. |
+| Alternativas | (a) Descartar. (b) Devolverlo a la cola: se repite sin fin y retiene a los demás. (c) Una cola de fallidos para todo el banco. (d) Una cola de fallidos por consumidor. (e) Configurarla con una *policy* del broker, fuera del código. |
+| Decisión | (d): cada cola tiene su `<cola>.dlq`, declarada en `MessagingConfiguration.subscription`. RabbitMQ mueve ahí el mensaje rechazado, con el motivo en la cabecera `x-death`. |
+| Consecuencias positivas | El evento no se pierde y se sabe qué consumidor falló. Corregida la causa, se reenvía solo a esa cola, sin repetirlo a los demás; el consumidor idempotente evita el doble efecto. |
+| Consecuencias negativas | La revisión y el reenvío son manuales, y nadie avisa si la cola crece. RabbitMQ no permite cambiar los argumentos de una cola existente: las creadas antes de este cambio se deben borrar una vez. |
+| Revisión | Al operar en producción, agregar una alerta por tamaño de la cola; si cambian los argumentos con frecuencia, pasar a (e). |
+
+---
+
 ## Decisiones que no requieren un ADR
 
 No toda decisión es arquitectónica. Estas se tomaron en el código, pero se documentan mejor en el propio código o en la guía, porque su impacto es local y fácil de revertir:
