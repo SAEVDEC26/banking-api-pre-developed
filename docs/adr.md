@@ -400,9 +400,9 @@ Sesión del 3 de diciembre de 2026
 | Estado | Propuesto. |
 | Contexto | Publicar en RabbitMQ después del commit perdía el evento si el broker no respondía o el proceso caía en ese instante. RabbitMQ, además, puede entregar dos veces el mismo mensaje. |
 | Alternativas | (a) Publicar antes del commit. (b) Transacción distribuida entre PostgreSQL y RabbitMQ. (c) Outbox con un proceso que consulta la tabla. (d) Outbox con captura de cambios (Debezium). |
-| Decisión | (c) en `customers-service` y `accounts-service`: el evento se guarda en `outbox_events` con el cambio, y `OutboxRelay` lo envía cada segundo y lo marca cuando el broker confirma. Los consumidores anotan cada evento en `processed_events`, en la misma transacción que su efecto. `banking-api` publica solo `UserRegistered`, que únicamente alimenta la bitácora, y conserva la publicación directa. |
+| Decisión | (c) en todo servicio que publica eventos: el evento se guarda en `outbox_events` con el cambio, y `OutboxRelay` lo envía cada segundo y lo marca cuando el broker confirma. Los consumidores anotan cada evento en `processed_events`, en la misma transacción que su efecto. |
 | Consecuencias positivas | Con RabbitMQ caído las operaciones siguen y los eventos salen cuando vuelve. Un mensaje repetido no repite el efecto. |
-| Consecuencias negativas | Hasta un segundo de retraso y una consulta por segundo. Las dos tablas crecen: falta un proceso que borre lo antiguo. `UserRegistered` todavía puede perderse. RabbitMQ descarta un evento que ninguna cola espera: cada consumidor debe haber arrancado al menos una vez antes de publicar. |
+| Consecuencias negativas | Hasta un segundo de retraso y una consulta por segundo. Las dos tablas crecen: falta un proceso que borre lo antiguo. RabbitMQ descarta un evento que ninguna cola espera: cada consumidor debe haber arrancado al menos una vez antes de publicar. |
 | Revisión | Si el retraso o la carga de la consulta importan, pasar a (d). |
 
 ---
